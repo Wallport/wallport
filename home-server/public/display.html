@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0d10" />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <title>Wallport</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon-light.svg" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/fonts.css" />
+    <link rel="stylesheet" href="/shell.css" />
+  </head>
+  <body>
+    <div id="root" data-rotation="0">
+      <div id="stage" class="view"></div>
+      <main id="notice" class="view">
+        <p class="brand"><picture><source srcset="/logo-ink.svg" media="(prefers-color-scheme: light)" /><img src="/logo.svg" alt="Wallport" width="200" height="38" /></picture></p>
+        <p id="notice-label" class="label">Starting</p>
+        <canvas id="notice-scan" class="scan" hidden></canvas>
+        <p id="notice-code" class="code" hidden></p>
+        <p id="notice-hint" class="hint"></p>
+      </main>
+      <div id="offline" hidden title="Reconnecting"></div>
+    </div>
+    <script src="/shell.js"></script>
+  </body>
+</html>

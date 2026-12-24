@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0d10" />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <title>Displays · Wallport</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon-light.svg" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/fonts.css" />
+    <link rel="stylesheet" href="/pair.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="/"><picture><source srcset="/logo-ink.svg" media="(prefers-color-scheme: light)" /><img src="/logo.svg" alt="Wallport" width="116" height="22" /></picture></a>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/displays" aria-current="page">Displays</a>
+        <a href="/pair">Add a display</a>
+      </nav>
+      <div id="account" class="account"></div>
+    </header>
+    <main>
+      <h1>Displays</h1>
+
+      <section id="loading"><p>One moment…</p></section>
+
+      <section id="unavailable" hidden>
+        <p>Signing in is not set up on this Wallport. Ask your AI assistant to list, rename or remove displays instead.</p>
+      </section>
+
+      <section id="signed-out" hidden>
+        <p>Sign in to see and manage your displays.</p>
+        <a class="button" href="/auth/login?return=%2Fdisplays">Sign in</a>
+      </section>
+
+      <section id="list" hidden>
+        <p id="waiting" class="note waiting" hidden></p>
+        <p id="empty" hidden>No displays have been added yet.</p>
+        <ul id="displays" class="displays"></ul>
+        <p id="problem" class="error" role="alert" hidden></p>
+        <a class="button quiet add" href="/pair">Add a display</a>
+      </section>
+    </main>
+    <script src="/displays.js"></script>
+    <script src="/nav.js"></script>
+  </body>
+</html>

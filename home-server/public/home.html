@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0d10" />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <title>Wallport</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon-light.svg" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/fonts.css" />
+    <link rel="stylesheet" href="/pair.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="/"><picture><source srcset="/logo-ink.svg" media="(prefers-color-scheme: light)" /><img src="/logo.svg" alt="Wallport" width="116" height="22" /></picture></a>
+      <nav aria-label="Main">
+        <a href="/" aria-current="page">Home</a>
+        <a href="/displays">Displays</a>
+        <a href="/pair">Add a display</a>
+      </nav>
+      <div id="account" class="account"></div>
+    </header>
+    <main>
+      <h1>Pages on your wall displays</h1>
+
+      <section id="was-display" class="note" hidden>
+        <p>This browser has been set up as a display.</p>
+        <p><a class="button" href="/display">Open the display page</a></p>
+        <p><button id="forget" type="button" class="link">Stop using this browser as a display</button></p>
+      </section>
+
+      <h2>Set up a display</h2>
+      <p>On the display itself, open this address. It then shows a code to add it with.</p>
+      <p><a id="display-address" class="address" href="/display">/display</a></p>
+      <p id="android" hidden>On an Android tablet, the <a href="/downloads/wallport-display.apk">Wallport display app</a> does this and keeps the page on screen.</p>
+
+      <h2>Add a display</h2>
+      <p id="add-signed-in" hidden>Scan the code on the display with your phone, or enter it by hand.</p>
+      <p id="add-no-sign-in" hidden>Tell your AI assistant the code shown on the display.</p>
+      <a id="add" class="button" href="/pair" hidden>Add a display</a>
+    </main>
+    <script src="/home.js"></script>
+    <script src="/nav.js"></script>
+  </body>
+</html>

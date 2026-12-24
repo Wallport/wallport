@@ -1,0 +1,38 @@
+{
+  "name": "wallport",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "check:browser": "tsx scripts/browser-check.ts"
+  },
+  "description": "MCP server that pairs wall displays on your local network and shows live pages on them",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@neo4j/graphql": "^7.6.8",
+    "@relate/relate": "^1.6.0",
+    "graphql": "^16.15.0",
+    "jose": "^6.3.1",
+    "neo4j-driver": "^6.3.2",
+    "qrcode-generator": "^2.0.4",
+    "quickjs-emscripten": "^0.32.0",
+    "tsx": "^4.23.15",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
+    "jsqr": "^1.4.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

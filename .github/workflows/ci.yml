@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  home-server:
+    # Relate's Linux library needs glibc 2.39 or later, which Ubuntu 24.04 has.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: home-server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: home-server/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # The display page and the page sandbox, in a real browser.
+      - run: npm run check:browser
+        env:
+          CHROME: /usr/bin/google-chrome
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      # Signed with a throwaway debug key: this only proves the app builds.
+      - name: Build the display app
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk" ANDROID_SDK_ROOT="$RUNNER_TEMP/android-sdk"
+          export GRADLE_DIST="$RUNNER_TEMP/gradle-dist"
+          sh android/ci-setup.sh
+          cd android
+          "$GRADLE_DIST/bin/gradle" --no-daemon --console=plain assembleRelease

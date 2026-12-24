@@ -1,0 +1,160 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0d10;
+  color: #e8eaed;
+  font-family: "Libre Franklin", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* A wall display is looked at, not browsed: no zoom, selection, menus or rubber-banding. */
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: none;
+}
+
+/* Everything is drawn inside #root, which is turned to match how the device is mounted. */
+#root {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100vw;
+  height: 100vh;
+  width: 100dvw;
+  height: 100dvh;
+  transform: translate(-50%, -50%);
+}
+#root[data-rotation="180"] {
+  transform: translate(-50%, -50%) rotate(180deg);
+}
+#root[data-rotation="90"],
+#root[data-rotation="270"] {
+  width: 100vh;
+  height: 100vw;
+  width: 100dvh;
+  height: 100dvw;
+}
+#root[data-rotation="90"] {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+#root[data-rotation="270"] {
+  transform: translate(-50%, -50%) rotate(270deg);
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* Sits over the stage, so a page can load at full size behind it. */
+#notice {
+  background: #0b0d10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5vmin;
+  padding: 6vmin;
+  text-align: center;
+}
+.brand {
+  margin: 0 0 1.5vmin;
+}
+.brand img {
+  display: block;
+  height: 7vmin;
+  width: auto;
+  margin: 0 auto;
+}
+.label {
+  margin: 0;
+  font-size: 5vmin;
+  color: #c4c9d0;
+}
+.code {
+  margin: 0;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 17vmin;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  /* Balances the trailing letter-spacing so the code sits centred. */
+  padding-left: 0.12em;
+  color: #fff;
+}
+/* The code to scan. Its light border is part of the code and must stay. */
+.scan {
+  width: 34vmin;
+  height: 34vmin;
+  image-rendering: pixelated;
+  border-radius: 1.2vmin;
+}
+.scan:not([hidden]) ~ .code {
+  font-size: 9vmin;
+}
+.hint {
+  margin: 0;
+  max-width: 40em;
+  font-size: 3vmin;
+  line-height: 1.4;
+  color: #8b929c;
+}
+
+#stage iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #0b0d10;
+}
+#stage iframe.loading {
+  visibility: hidden;
+}
+
+/* The only sign of a lost connection: the last page stays on screen. */
+#offline {
+  position: absolute;
+  right: 1.5vmin;
+  bottom: 1.5vmin;
+  width: 1.2vmin;
+  height: 1.2vmin;
+  border-radius: 50%;
+  background: #d9822b;
+  opacity: 0.7;
+}
+
+/* Light theme, for a display set to it. The rules above are the dark theme,
+   and stay as they are for browsers too old to know the difference. */
+@media (prefers-color-scheme: light) {
+  html,
+  body,
+  #notice {
+    background: #f6f7f9;
+    color: #14181d;
+  }
+  .label {
+    color: #3a414b;
+  }
+  .code {
+    color: #000;
+  }
+  .hint {
+    color: #5b6470;
+  }
+  #stage iframe {
+    background: #f6f7f9;
+  }
+}

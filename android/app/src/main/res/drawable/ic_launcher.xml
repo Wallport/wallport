@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Wallport mark: a wall with a window, and an arrow coming in from outside. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#0B0D10"
+        android:pathData="M10,2h28a8,8 0,0 1,8 8v28a8,8 0,0 1,-8 8h-28a8,8 0,0 1,-8 -8v-28a8,8 0,0 1,8 -8z" />
+    <group
+        android:scaleX="0.74"
+        android:scaleY="0.74"
+        android:translateX="13.24"
+        android:translateY="9.94">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M0,3.9L32.2,0V38L0,34V23.6H4.2V27.4a5.1,5.1 0,0 0,5.1 5.1h13.6a5.1,5.1 0,0 0,5.1 -5.1V10.6a5.1,5.1 0,0 0,-5.1 -5.1H9.3a5.1,5.1 0,0 0,-5.1 5.1V14.4H0Z" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M-1.5,19H21M14.4,12.4L21,19L14.4,25.6" />
+    </group>
+</vector>
