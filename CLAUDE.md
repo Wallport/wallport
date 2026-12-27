@@ -8,7 +8,7 @@ local network and shows pages on them. `android/` wraps its display page.
 
 Nothing here may depend on a hosted service. This repository is public: never
 commit tokens, signing keys, or the hostnames and addresses of a real network.
-Vine Context is a reference only. Credit any code copied from it.
+Credit any code copied from another project.
 
 ## Run and check
 

@@ -42,13 +42,6 @@ Open the address it prints on the screen you want to use, then follow the
 
 The home server uses plain HTTP, so run it only on a network you trust.
 
-## Related work
-
-[Vine Context](https://github.com/vine-context/vine-context) keeps a shared
-graph in step between people's machines, peer to peer. The plan for rooms
-follows its peer-to-peer design (device keys and an encrypted WebRTC mesh) and
-leaves out its graph. It is a separate project, and no code here comes from it so far.
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as
