@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { get } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { runInThisContext } from "node:vm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
@@ -375,5 +378,41 @@ it("serves the pages sealed, with its own relay first in the list", async () => 
     await expect(new Promise((resolve, reject) => outsider.on("open", resolve).on("error", reject))).rejects.toThrow();
   } finally {
     await rooms.close();
+  }
+});
+
+it("serves each file as it is now, and nothing outside its folder", async () => {
+  const top = mkdtempSync(join(tmpdir(), "rooms-"));
+  const pages = join(top, "public");
+  mkdirSync(pages);
+  writeFileSync(join(top, "secret.js"), "secret");
+  writeFileSync(join(pages, "a.js"), "one");
+  writeFileSync(join(pages, "frame.html"), "frame");
+  writeFileSync(join(pages, "config.json"), "{");
+  symlinkSync(join(top, "secret.js"), join(pages, "link.js"));
+  const rooms = await startRooms({ host: "127.0.0.1", port: 0, pages });
+  // Sends the path exactly as written: fetch would tidy ".." away first.
+  const ask = (path: string) =>
+    new Promise<[number, string]>((resolve, reject) => {
+      get({ host: "127.0.0.1", port: rooms.port, path }, (res) => {
+        let body = "";
+        res.on("data", (chunk) => (body += chunk)).on("end", () => resolve([res.statusCode!, body]));
+      }).on("error", reject);
+    });
+  try {
+    expect(await ask("/a.js")).toEqual([200, "one"]);
+    writeFileSync(join(pages, "a.js"), "two");
+    writeFileSync(join(pages, "new.js"), "new");
+    expect(await ask("/a.js?v=2")).toEqual([200, "two"]);
+    expect(await ask("/new.js")).toEqual([200, "new"]);
+    const outside = ["/../secret.js", "/%2e%2e/secret.js", "/..%2fsecret.js", "/link.js", "/../public/a.js", "//a.js", "/FRAME.HTML", "/gone.js"];
+    for (const path of outside) expect([path, (await ask(path))[0]]).toEqual([path, 404]);
+    // A half-saved config is an error for that request only.
+    expect((await ask("/config.json"))[0]).toBe(500);
+    writeFileSync(join(pages, "config.json"), JSON.stringify({ relays: ["wss://relay.wallport.example"], stun: [] }));
+    expect(JSON.parse((await ask("/config.json"))[1]).relays).toEqual(["/relay", "wss://relay.wallport.example"]);
+  } finally {
+    await rooms.close();
+    rmSync(top, { recursive: true });
   }
 });
