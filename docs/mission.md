@@ -49,7 +49,8 @@ room. Nothing in the project may depend on a hosted service.
    and change their data, but not admit others.
 4. The screen links to the others, copies the room, and starts the app.
 
-Rooms need something small and fast, not a graph database. They use a simple shared key and value store plus a fast stream of live events:
+Rooms need something small and fast, not a graph database. They use a
+simple shared key and value store plus a fast stream of live events:
 
 | | Saved | Live |
 | --- | --- | --- |
@@ -62,8 +63,9 @@ Rooms need something small and fast, not a graph database. They use a simple sha
 - **Guest networks.** Some venue Wi-Fi blocks direct links between devices.
   Rooms need a fallback that takes no setup and can't read the traffic.
 - **"No server" has small print.** The page has to be hosted somewhere, and
-  screens need a way to find each other. The honest claim is that no server can
-  see or control your room.
+  screens need a way to find each other. Any web host will do for the page, and
+  public relays pass the sealed introductions. The honest claim is that none of
+  them can see or control your room.
 - **Old and odd browsers.** The display page has to stay small and run on ageing
   devices.
 - **Small models and phones.** The phone is the natural maker and the worst

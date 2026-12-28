@@ -1,6 +1,6 @@
 /**
  * Checks a room in real browsers: three screens, a phone and a player, each in
- * its own browser profile, linked by WebRTC. The phone and then the server go
+ * its own browser profile, linked by WebRTC. The phone and then the relays go
  * away halfway through the quiz, and it has to carry on.
  *
  *   npx tsx scripts/browser-check.ts [screenshot-folder]
@@ -8,10 +8,11 @@
  * CHROME=/path/to/browser picks the browser.
  */
 import { once } from "node:events";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { join, resolve } from "node:path";
+import { extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import jsqr from "jsqr";
 import { chromium, type BrowserContextOptions, type Frame, type Page } from "playwright-core";
 import { startRooms } from "../src/server.js";
@@ -44,9 +45,32 @@ async function until(name: string, test: () => Promise<unknown>, ms = 15_000): P
   return false;
 }
 
-const rooms = await startRooms({ port: 0 });
-const base = `http://127.0.0.1:${rooms.port}`;
+// The pages come from a plain file host, in a folder of a site, with no headers of its own.
+// Two relays stand in for public ones, and a third address in the list is dead.
+const relays = await Promise.all([startRooms({ port: 0, anyOrigin: true }), startRooms({ port: 0, anyOrigin: true })]);
+const config = JSON.stringify({ relays: [...relays.map((r) => `ws://127.0.0.1:${r.port}/relay`), "ws://127.0.0.1:1/"], stun: [] });
+const PUBLIC = fileURLToPath(new URL("../public", import.meta.url));
+const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
+const host = createServer((req, res) => {
+  const name = new URL(req.url!, "http://host").pathname.replace(/^\/site\//, "") || "index.html";
+  if (name === "config.json") return void res.writeHead(200, { "content-type": TYPES[".json"] }).end(config);
+  try {
+    const body = readFileSync(join(PUBLIC, name));
+    res.writeHead(200, { "content-type": TYPES[extname(name)] ?? "text/plain" }).end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+}).listen(0, "127.0.0.1");
+await once(host, "listening");
+const base = `http://127.0.0.1:${(host.address() as AddressInfo).port}/site/`;
 let served = true;
+async function stopServing() {
+  if (!served) return;
+  served = false;
+  host.closeAllConnections();
+  host.close();
+  await Promise.all(relays.map((r) => r.close()));
+}
 const browser = await chromium.launch({ executablePath: CHROME, args: process.getuid?.() === 0 ? ["--no-sandbox"] : [] });
 const errors: string[] = [];
 /** Stands in for a website that an app should never reach. */
@@ -76,7 +100,7 @@ const app = (page: Page): Frame => {
 const text = (page: Page) => app(page).evaluate(() => document.body.innerText);
 const links = (page: Page) => page.locator("#links").innerText();
 
-/** Reads the code off a screenshot, as a camera would. The link names the LAN address, so swap in this one. */
+/** Reads the code off a screenshot, as a camera would. */
 async function scan(page: Page): Promise<string> {
   const png = (await page.locator("a:has(svg):visible").screenshot({ scale: "css" })).toString("base64");
   const image = await page.evaluate(async (data) => {
@@ -91,8 +115,7 @@ async function scan(page: Page): Promise<string> {
   }, png);
   const found = jsQR(new Uint8ClampedArray(image.data), image.width, image.height);
   if (!found) throw new Error("the code could not be read");
-  const url = new URL(found.data);
-  return base + url.pathname + url.hash;
+  return found.data;
 }
 
 try {
@@ -152,12 +175,11 @@ try {
   await app(first).getByRole("button", { name: "Venus" }).click();
   await until("a right answer scores", async () => (await text(tv)).includes("100 points"));
 
-  // The phone goes, and then the server that introduced everyone.
+  // The phone goes, and then the relays and the host the pages came from.
   await phoneContext.close();
   await until("the screens notice the phone has gone", async () => (await links(tv)).includes("directly to 3"));
-  await rooms.close();
-  served = false;
-  await until("the next question comes with no phone and no server", async () => (await text(tv)).includes("Question 2 of 8"));
+  await stopServing();
+  await until("the next question comes with no phone, relays or host", async () => (await text(tv)).includes("Question 2 of 8"));
   await app(blue).locator(".buzz").click();
   await app(blue).getByRole("button", { name: "Yuri Gagarin" }).click();
   await until("the quiz still scores", async () => (await text(tv)).includes("Blue tablet got it"));
@@ -199,7 +221,7 @@ try {
 } finally {
   await browser.close();
   trap.close();
-  if (served) await rooms.close();
+  await stopServing();
 }
 console.log(failed ? `\n${failed} failed` : "\nAll passed");
 process.exit(failed ? 1 : 0);

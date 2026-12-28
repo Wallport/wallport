@@ -47,7 +47,7 @@
     return encode(nacl.randomBytes(bytes));
   }
 
-  /** A device's own pair. Its public key is its name in the room and its address at the meeting point. */
+  /** A device's own pair. Its public key is its name in the room. */
   function newDevice() {
     var pair = nacl.box.keyPair();
     return { key: encode(pair.publicKey), secret: encode(pair.secretKey) };

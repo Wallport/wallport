@@ -223,7 +223,7 @@
     say("");
   }
   $("quiz").onclick = function () {
-    fetch("/apps/quiz.html").then(function (r) {
+    fetch("apps/quiz.html").then(function (r) {
       if (!r.ok) throw new Error();
       return r.text();
     }).then(function (html) { run(html, "Buzzer quiz"); }, function () { say("Couldn't load the quiz. Check your connection and try again."); });
@@ -311,5 +311,6 @@
     $("address").textContent = document.querySelector(".address").textContent = c.address;
     start();
     setInterval(function () { if (mesh) changed(); }, 1000);
+    WP.onReturn(function () { if (mesh) mesh.retry(); });
   });
 })();

@@ -23,18 +23,18 @@
     function wait() {
       // A new key and a new one-time secret each time, so an old code admits nobody.
       var device = WP.keys.newDevice(), secret = WP.keys.random(16);
-      var meeting = WP.connectMeeting(device.key, function (note) {
+      var relays = WP.connectRelays(config, device, function (note) {
         var opened = WP.keys.unseal(device, note), body = opened && opened.body;
         if (!body || body.k !== "welcome" || body.secret !== secret) return;
         var record = WP.readRecord(body.room, body.signed);
         if (!record || record.owner !== opened.from) return;
         if (!record.members.some(function (m) { return m.key === device.key; })) return;
-        meeting.stop();
+        relays.stop();
         enter({ room: body.room, device: device, signed: body.signed, role: "display" }, true);
       }, function (up) {
-        trouble.textContent = up ? "" : "Can't reach the address this page came from. Trying again…";
+        trouble.textContent = up ? "" : "Can't reach any of the relays that introduce devices. Trying again…";
       });
-      WP.drawCode(document.getElementById("qr"), config.address + "/phone#s=" + device.key + "." + secret);
+      WP.drawCode(document.getElementById("qr"), config.address + "phone.html#s=" + device.key + "." + secret);
     }
     var saved = WP.savedMember.read();
     if (saved && saved.role === "display") enter(saved, false);

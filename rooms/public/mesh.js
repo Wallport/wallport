@@ -8,6 +8,8 @@
   var K = WP.keys;
   var MAX_PEOPLE = 16, MAX_APP = 1024 * 1024, PIECE = 12000;
   var PING_MS = 1500, SILENT_MS = 6500, TRY_MS = 9000, SETTLE_MS = 4000;
+  // Tries at an absent device get rarer, because each one goes through someone else's relay.
+  var RETRY_MS = 2000, RETRY_MAX_MS = 60000, RETRY_JOINING_MS = 6000;
 
   function goodRecord(r) {
     return !!r && typeof r.rev === "number" && typeof r.owner === "string" && Array.isArray(r.members) &&
@@ -30,7 +32,7 @@
   /**
    * options: room, device {key, secret}, and optionally signed (the record so
    * far), pass, contact (a member to ask first), ownerSecret, entries, apps.
-   * net: meet(key, onNote) and link(events).
+   * net: meet(device, onNote) and link(events).
    * on: change(), app(), data(entries), live(name, data, from), out(why).
    */
   WP.createMesh = function (options, net, on) {
@@ -119,7 +121,7 @@
     // ---- links ----
 
     function peer(key) {
-      return peers[key] || (peers[key] = { link: null, attempt: null, heard: 0, next: 0, up: [] });
+      return peers[key] || (peers[key] = { link: null, attempt: null, heard: 0, next: 0, tries: 0, up: [] });
     }
     function drop(key) {
       var p = peers[key];
@@ -132,7 +134,7 @@
       body.room = room;
       body.signed = signed;
       body.pass = options.pass || null;
-      meeting.send(to, K.seal(options.device, to, body));
+      relays.send(to, K.seal(options.device, to, body));
     }
     /** Starts one try at a link. The link in use, if any, stays until the new one opens. */
     function attempt(key, id, offered) {
@@ -153,6 +155,7 @@
           p.attempt = null;
           p.link = mine.link;
           p.heard = Date.now();
+          p.tries = 0;
           if (before) before.close();
           greet(key);
           on.change();
@@ -191,9 +194,12 @@
         return;
       }
       var p = peer(from);
+      p.tries = 0;
       if (body.k === "hello") {
-        if (me < from && !busy(p)) attempt(from, K.random(8), null);
-        else if (me > from && body.fresh) note(from, { k: "hello" });
+        // A try that began before the other device was here will never be answered.
+        var tried = busy(p) ? Date.now() - p.attempt.at : Infinity;
+        if (me < from && (tried > 3000 || tried > body.age)) attempt(from, K.random(8), null);
+        else if (me > from && body.fresh) note(from, { k: "hello", age: Date.now() - started });
       } else if (body.k === "offer" && me > from && typeof body.sdp === "string") {
         attempt(from, body.id, body.sdp);
       } else if (body.k === "answer" && p.attempt && p.attempt.id === body.id && typeof body.sdp === "string") {
@@ -333,9 +339,9 @@
           return;
         }
         if (busy(p) || now < p.next) return;
-        p.next = now + 2000 + Math.random() * 1500;
+        p.next = now + Math.min(RETRY_MS * Math.pow(1.5, p.tries++), record ? RETRY_MAX_MS : RETRY_JOINING_MS) * (1 + Math.random() / 2);
         if (me < key && record) attempt(key, K.random(8), null);
-        else note(key, { k: "hello", fresh: !record });
+        else note(key, { k: "hello", fresh: !record, age: Date.now() - started });
       });
       fetchAppIfMissing();
     }
@@ -346,7 +352,7 @@
       over = true;
       clearInterval(ticker);
       clearInterval(pinger);
-      meeting.stop();
+      relays.stop();
       Object.keys(peers).forEach(drop);
     }
 
@@ -367,7 +373,7 @@
       }).sort()[0] || null;
     }
 
-    var meeting = net.meet(me, onNote);
+    var relays = net.meet(options.device, onNote);
     adopt(options.signed);
     if (options.entries && record && record.app) store.merge(options.entries);
     ready = true;
@@ -379,6 +385,12 @@
       publish: publish,
       tell: note,
       stop: stop,
+      /** Tries every missing link again now. */
+      retry: function () {
+        Object.keys(peers).forEach(function (key) {
+          peers[key].next = peers[key].tries = 0;
+        });
+      },
       lead: lead,
       record: function () { return record; },
       signed: function () { return signed; },

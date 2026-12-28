@@ -35,26 +35,34 @@
     anchor.rel = "noopener";
   };
 
-  /** The server's settings. `address` is where other devices should open Wallport. */
+  /** The settings in config.json. `address` is where other devices should open Wallport. */
   WP.loadConfig = function () {
-    return fetch("/config.json").then(function (r) { return r.json(); }).then(null, function () { return {}; }).then(function (c) {
+    var here = location.href.replace(/[^/]*([?#].*)?$/, ""), clock = 0;
+    return fetch("config.json", { cache: "no-store" }).then(function (r) {
+      var out = Date.parse(r.headers.get("date")) - Date.now();
+      // Relays refuse a note whose time is far out, and a TV's clock often is.
+      if (Math.abs(out) > 15 * 60000) clock = out;
+      return r.json();
+    }).then(null, function () { return {}; }).then(function (c) {
       var local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
-      return { stun: c.stun || [], address: (c.fixed || local) && c.address ? c.address : location.origin };
+      return {
+        stun: c.stun || [],
+        ip: c.ip || null,
+        clock: clock,
+        // A relay can be on the page's own server, written without a host.
+        relays: (c.relays || []).map(function (r) { return new URL(r, here).href.replace(/^http/, "ws"); }),
+        address: (c.fixed || local) && c.address ? c.address : here
+      };
     });
   };
   WP.joinLink = function (config, room, invite, contact) {
-    return config.address + "/join#j=" + room + "." + invite + "." + contact;
+    return config.address + "join.html#j=" + room + "." + invite + "." + contact;
   };
 
   WP.realNet = function (config, onState) {
-    var meeting;
     return {
-      meet: function (key, onNote) {
-        return (meeting = WP.connectMeeting(key, onNote, onState));
-      },
-      link: function (events) {
-        return WP.createLink({ stun: config.stun, ip: function () { return meeting.ip; } }, events);
-      }
+      meet: function (device, onNote) { return WP.connectRelays(config, device, onNote, onState); },
+      link: function (events) { return WP.createLink(config, events); }
     };
   };
 
@@ -69,6 +77,14 @@
     clear: function () {
       try { sessionStorage.removeItem(SAVED); } catch (e) {}
     }
+  };
+
+  /** Runs `fn` when the device is back: its network returned, or its page was opened again. */
+  WP.onReturn = function (fn) {
+    addEventListener("online", fn);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) fn();
+    });
   };
 
   function keepAwake() {
@@ -116,7 +132,7 @@
       links.textContent = others.length ? "Linked directly to " + others.length + ": " + others.join(", ") : "Not linked to anyone yet";
       if (!record) {
         title.textContent = "Joining…";
-        words.textContent = "Looking for the screen you scanned. Keep it on, and stay on the same Wi-Fi.";
+        words.textContent = "Looking for the screen you scanned. Keep it on, and stay online.";
         return;
       }
       var notice = Date.now() < noticeUntil;
@@ -171,5 +187,6 @@
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) keepAwake();
     });
+    WP.onReturn(function () { mesh.retry(); });
   };
 })(window.WP);

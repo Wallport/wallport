@@ -20,7 +20,7 @@ Wallport is early. This is what exists and what doesn't:
 | --- | --- |
 | **[Home server](home-server/)**: pair displays on your own network, and let an AI assistant put live pages on them over MCP | Works today |
 | **[Android display app](android/)**: a full-screen, stay-awake wrapper for the display page | Works today with the home server |
-| **[Rooms](rooms/)**: screens and phones joined by a scan and linked directly to each other, sharing one app | First version, for devices on one network |
+| **[Rooms](rooms/)**: screens and phones joined by a scan and linked directly to each other, sharing one app | First version, tested on one network |
 | **The maker**: describe an app and a model on your device, or one you connect, writes it | Planned, not built |
 
 [docs/mission.md](docs/mission.md) says where this is going and what is hard
@@ -28,7 +28,8 @@ about it.
 
 ## Try a room
 
-You need Node 22 or later.
+Rooms are plain files that any web host can serve. To try them from your own
+computer, with Node 22 or later:
 
 ```bash
 cd rooms

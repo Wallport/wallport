@@ -2,18 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' ws: wss:; frame-src 'self'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <title>Join the room · Wallport</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon-light.svg" media="(prefers-color-scheme: light)" />
-    <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/fonts.css" />
-    <link rel="stylesheet" href="/screen.css" />
+    <link rel="icon" type="image/svg+xml" href="favicon-light.svg" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="favicon-dark.svg" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="screen.css" />
   </head>
   <body>
     <main id="intro" class="join">
       <div class="words">
-        <img class="logo" src="/logo.svg" alt="Wallport" />
+        <img class="logo" src="logo.svg" alt="Wallport" />
         <h1>Join the room</h1>
         <form id="form">
           <label for="name">Your name</label>
@@ -24,14 +25,16 @@
         <p id="trouble" class="trouble" role="status"></p>
       </div>
     </main>
-    <script src="/vendor/nacl.js"></script>
-    <script src="/vendor/qrcode.js"></script>
-    <script src="/keys.js"></script>
-    <script src="/store.js"></script>
-    <script src="/net.js"></script>
-    <script src="/mesh.js"></script>
-    <script src="/stage.js"></script>
-    <script src="/member.js"></script>
-    <script src="/join.js"></script>
+    <script src="vendor/nacl.js"></script>
+    <script src="vendor/qrcode.js"></script>
+    <script src="vendor/nostr.js"></script>
+    <script src="keys.js"></script>
+    <script src="store.js"></script>
+    <script src="relays.js"></script>
+    <script src="net.js"></script>
+    <script src="mesh.js"></script>
+    <script src="stage.js"></script>
+    <script src="member.js"></script>
+    <script src="join.js"></script>
   </body>
 </html>

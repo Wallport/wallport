@@ -129,7 +129,7 @@
       el.setAttribute("sandbox", "allow-scripts");
       el.title = record.app.name;
       el.className = "app";
-      el.src = "/frame.html";
+      el.src = "frame.html";
       var frame = (coming = { el: el, run: run, html: html, running: false, allowance: BURST, last: Date.now(), timer: 0 });
       frame.timer = setTimeout(function () { show(frame); }, 8000);
       box.appendChild(el);

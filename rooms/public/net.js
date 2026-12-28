@@ -1,53 +1,12 @@
-/* The two ways a device reaches another: sealed notes through the meeting
-   point, only to get introduced, and then a direct WebRTC link. */
+/* Direct WebRTC links. Relays carry only the notes that set one up (relays.js). */
 (function (WP) {
   "use strict";
   var GATHER_MS = 700, GATHER_MAX_MS = 3000;
 
-  /** Listens at this device's key. Keeps trying for as long as the page is open. */
-  WP.connectMeeting = function (key, onNote, onState) {
-    var socket = null, stopped = false, wait = 500, timer;
-    var api = {
-      ip: null,
-      up: false,
-      send: function (to, note) {
-        if (socket && socket.readyState === 1) socket.send(JSON.stringify({ t: "send", to: to, note: note }));
-      },
-      stop: function () {
-        stopped = true;
-        clearTimeout(timer);
-        if (socket) socket.close();
-      }
-    };
-    function open() {
-      socket = new WebSocket(location.origin.replace(/^http/, "ws") + "/meet");
-      socket.onopen = function () {
-        wait = 500;
-        socket.send(JSON.stringify({ t: "listen", at: key }));
-        api.up = true;
-        if (onState) onState(true);
-      };
-      socket.onmessage = function (event) {
-        var message = JSON.parse(event.data);
-        if (message.t === "you") api.ip = message.ip;
-        else if (message.t === "note") onNote(message.note);
-      };
-      socket.onclose = function () {
-        api.up = false;
-        if (stopped) return;
-        if (onState) onState(false);
-        timer = setTimeout(open, wait);
-        wait = Math.min(wait * 2, 8000);
-      };
-    }
-    open();
-    return api;
-  };
-
   /**
    * Browsers hide a device's address behind a made-up .local name, which many
-   * networks and TVs cannot look up. The meeting point told this device its own
-   * address, so offer that as well. It travels sealed, like the rest.
+   * networks and TVs cannot look up. A server on the same network can tell the
+   * device its own address, so offer that as well. It travels sealed.
    */
   WP.addAddress = function (sdp, ip) {
     if (!ip) return sdp;
@@ -94,7 +53,7 @@
         if (done || closed) return;
         done = true;
         clearTimeout(timer);
-        events.signal(WP.addAddress(pc.localDescription.sdp, config.ip()));
+        events.signal(WP.addAddress(pc.localDescription.sdp, config.ip));
       }
       timer = setTimeout(finish, GATHER_MAX_MS);
       pc.onicecandidate = function (event) {

@@ -8,7 +8,10 @@ This is a first version. [What doesn't work yet](#what-doesnt-work-yet) is below
 
 ## Try it
 
-You need Node 22 or later, and the devices on one network.
+Rooms is a folder of plain files, `public/`. Put it on any web host that serves
+`https` and open its address on each screen. There is no server of ours to run.
+
+To try it from your own computer, with Node 22 or later:
 
 ```bash
 cd rooms
@@ -28,11 +31,19 @@ npm start
 With no camera, open the link the code holds: each code is also a link.
 The strip along the bottom of each screen names the devices it is linked to.
 
+### Settings
+
+`public/config.json` lists the relays that introduce devices and the STUN
+servers that tell a device its public address. Change either to your own.
+
+`npm start` also takes these. It adds a small relay of its own to the list, so
+rooms work on a network with no internet.
+
 | Setting | For |
 | --- | --- |
 | `WALLPORT_ROOMS_PORT`, `WALLPORT_ROOMS_HOST` | Where it listens. Port 7412 on every address by default. |
 | `WALLPORT_ROOMS_URL` | The address to put in the codes, such as `https://rooms.wallport.example`, when it is behind a proxy. |
-| `WALLPORT_ROOMS_STUN` | STUN servers, separated by commas, for links between different networks. None by default. |
+| `WALLPORT_ROOMS_RELAYS`, `WALLPORT_ROOMS_STUN` | Lists separated by commas, in place of those in `config.json`. Set them empty to use no outside service. |
 
 ## How it works
 
@@ -43,11 +54,14 @@ The strip along the bottom of each screen names the devices it is linked to.
   is running (by its hash) and the join code. Every device holds a copy, checks
   the signature and passes on the newest. That is how they recognise each other
   while the phone is away.
-- **Meeting point.** The server passes sealed notes between devices so that they
-  can set up a link. It can't read or forge them, and it stores nothing. It does
-  see which keys talk to which, and from what address.
-- **Links.** Every device opens a WebRTC data channel to every other. There is no
-  relay: if two devices can't link, a device linked to both hands their messages
+- **Introductions.** Devices find each other through public
+  [Nostr](https://nostr.com) relays, which pass short notes to whoever is
+  listening. Each note goes to every relay in the list, and one working relay is
+  enough. A relay sees a tag, a throwaway key, sealed bytes and the sender's
+  internet address. It can't read a note, forge one, or tell which room it is
+  for, and it is asked not to store any.
+- **Links.** Every device opens a WebRTC data channel to every other. No relay
+  carries app data: if two devices can't link, a device linked to both hands their messages
   on.
 - **Lead.** The earliest display that is still linked keeps the app's time and
   settles who was first. When it goes, the next takes over.
@@ -98,9 +112,9 @@ little data out first. Run apps you trust with data you care about.
 
 ## What doesn't work yet
 
-- **Different networks.** Links across the internet need a STUN server that you
-  choose, and some networks block direct links altogether. There is no relay.
-  This has not been tested between networks.
+- **Different networks.** Links across the internet have not been tested, and
+  some networks block direct links altogether. Nothing carries the data in that
+  case.
 - **Guest Wi-Fi** that keeps devices apart. A phone hotspot gets round it.
 - **Real devices.** It is tested in Chromium. Safari, Firefox and TV browsers
   have not been tried.
@@ -109,8 +123,9 @@ little data out first. Run apps you trust with data you care about.
   there. Over plain `http`, turn off sleep on each device.
 - **Plain `http`.** Someone who controls the network could change the page before
   it loads. Use `https` anywhere you don't trust.
-- **New arrivals need the server.** Linked devices carry on without it, but a
-  device can't join, or come back after a drop, until it is up again.
+- **New arrivals need a relay.** Linked devices carry on without one, but a
+  device can't join, or come back after a drop, while every relay in the list is
+  out of reach. Public relays are run by volunteers, with no promise of uptime.
 - **Losing the phone's browser data** loses control of the room. Each screen can
   still leave from its own strip.
 - **A screen that is off when you end the room** doesn't hear. It forgets the room
@@ -125,5 +140,6 @@ npm run check:browser
 ```
 
 `check:browser` runs three screens, a phone and a player in headless Chrome,
-then takes away the phone, the server and the lead screen. `CHROME=` picks the
+with the pages on a plain file host, then takes away the phone, the relays, the
+host and the lead screen. `CHROME=` picks the
 browser.

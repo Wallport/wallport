@@ -7,7 +7,8 @@ directly to each other (`rooms/README.md`). `home-server/` is a separate MCP
 server that pairs displays on the local network and shows pages on them.
 `android/` wraps its display page.
 
-Nothing here may depend on a hosted service. This repository is public: never
+Nothing here may depend on one hosted service. Rooms meet through a list of
+public relays that anyone can change, and any one of them is enough. This repository is public: never
 commit tokens, signing keys, or the hostnames and addresses of a real network.
 Credit any code copied from another project.
 
@@ -29,9 +30,11 @@ Credit any code copied from another project.
 ## Layout
 
 - `rooms/public/`: rooms, as plain scripts with no build step. `mesh.js` is one
-  device's part in a room, `net.js` the meeting point and links, `stage.js` and
-  `frame.html` the app sandbox, `phone.js` the owner's phone.
-- `rooms/src/server.ts`: serves those pages and the meeting point.
+  device's part in a room, `relays.js` finds other devices through Nostr relays,
+  `net.js` makes the direct links, `stage.js` and `frame.html` are the app
+  sandbox, `phone.js` the owner's phone. It must keep working from a plain file
+  host, in any folder: relative links, and no server code.
+- `rooms/src/server.ts`: serves those pages, with a small relay for offline use and tests.
 - `home-server/src/server.ts`: HTTP, display WebSocket, page rendering, security headers.
 - `home-server/src/registry.ts`: displays, pairing codes and pages (one JSON file).
 - `home-server/src/mcp.ts`: the MCP tools and the instructions an AI client is given.
@@ -47,8 +50,9 @@ Credit any code copied from another project.
 
 ## Rules that are easy to break
 
-- In rooms, the meeting point only introduces devices. Never send app data or
-  anything unsealed through it, and never let it vouch for a key.
+- In rooms, relays only introduce devices. Never send app data or anything
+  unsealed through them, never let them vouch for a key, and make tries at an
+  absent device rarer over time, because the relays are other people's.
 - In rooms, only a record signed by the owner's phone changes who is in or what
   runs. App code runs only in the inner frame of `rooms/public/frame.html`.
 - A page is untrusted code. It is served only through a single-use

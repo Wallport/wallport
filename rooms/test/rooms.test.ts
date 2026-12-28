@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,10 +7,11 @@ import { startRooms } from "../src/server.js";
 
 let WP: any;
 let K: any;
+const nostrCrypto = () => (globalThis as any).nostrCrypto;
 beforeAll(() => {
   // The pages are plain scripts with no build step, so load them as a browser does.
   (globalThis as any).self = globalThis;
-  for (const name of ["vendor/nacl", "keys", "store", "net", "mesh"]) {
+  for (const name of ["vendor/nacl", "vendor/nostr", "keys", "store", "relays", "net", "mesh"]) {
     runInThisContext(readFileSync(new URL(`../public/${name}.js`, import.meta.url), "utf8"), { filename: name });
   }
   WP = (globalThis as any).WP;
@@ -84,7 +86,7 @@ describe("mesh", () => {
     const heard = { live: [] as any[], out: [] as string[] };
     const me = options.device.key;
     const net = {
-      meet: (key: string, onNote: any) => {
+      meet: ({ key }: any, onNote: any) => {
         listening.set(key, onNote);
         return {
           send: (to: string, note: string) => later(() => meetingUp && listening.get(to)?.(note)),
@@ -262,38 +264,116 @@ describe("mesh", () => {
   });
 });
 
-describe("server", () => {
-  it("seals the app frame, and passes notes only to the key they are for", async () => {
-    const rooms = await startRooms({ host: "127.0.0.1", port: 0, stun: ["stun:stun.wallport.example"] });
-    const base = `http://127.0.0.1:${rooms.port}`;
-    try {
-      const frame = await fetch(base + "/frame.html");
-      expect(frame.headers.get("content-security-policy")).toMatch(/^sandbox allow-scripts; default-src 'none'/);
-      expect((await fetch(base + "/phone")).headers.get("content-security-policy")).toContain("script-src 'self';");
-      expect((await fetch(base + "/../src/main.ts")).status).toBe(404);
-      expect(await (await fetch(base + "/config.json")).json()).toMatchObject({ stun: ["stun:stun.wallport.example"] });
+it("asks less and less often for a device that is away, and links fast when it returns", async () => {
+  vi.useFakeTimers();
+  const keys = K.newOwner();
+  const device = K.newDevice();
+  const away = K.newDevice();
+  let sent = 0;
+  const mesh = WP.createMesh(
+    { room: keys.room, device, ownerSecret: keys.secret },
+    {
+      meet: () => ({ send: () => sent++, stop() {} }),
+      link: (events: any) => ({ offer: () => events.signal("sdp"), answer() {}, accept() {}, send() {}, close: () => events.close() }),
+    },
+    { change() {}, app() {}, data() {}, live() {}, out() {} },
+  );
+  mesh.publish((r: any) => Object.assign(r, { owner: device.key, ownerName: "S", removed: [], invite: null, ended: false, app: null, members: [{ key: away.key, name: "A", role: "display", part: null }] }));
+  await vi.advanceTimersByTimeAsync(60_000);
+  const first = sent;
+  sent = 0;
+  await vi.advanceTimersByTimeAsync(600_000);
+  expect(first).toBeGreaterThan(3);
+  expect(sent).toBeLessThan(12);
+  sent = 0;
+  mesh.retry();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(sent).toBe(1);
+  mesh.stop();
+  vi.useRealTimers();
+});
 
-      const connect = (origin = base) =>
-        new Promise<{ socket: WebSocket; got: any[] }>((resolve, reject) => {
-          const socket = new WebSocket(base.replace("http", "ws") + "/meet", { origin });
-          const got: any[] = [];
-          socket.on("message", (m) => got.push(JSON.parse(String(m))));
-          socket.on("open", () => resolve({ socket, got }));
-          socket.on("error", reject);
-        });
-      await expect(connect("https://elsewhere.example")).rejects.toThrow();
-      const [a, b, c] = await Promise.all([connect(), connect(), connect()]);
-      const [keyA, keyB] = [K.newDevice().key, K.newDevice().key];
-      a.socket.send(JSON.stringify({ t: "listen", at: keyA }));
-      b.socket.send(JSON.stringify({ t: "listen", at: keyB }));
-      c.socket.send("not json");
-      await new Promise((r) => setTimeout(r, 50));
-      c.socket.send(JSON.stringify({ t: "send", to: keyA, note: "sealed" }));
-      await vi.waitFor(() => expect(a.got).toContainEqual({ t: "note", note: "sealed" }));
-      expect(b.got.filter((m) => m.t === "note")).toEqual([]);
-      for (const { socket } of [a, b, c]) socket.close();
+describe("relays", () => {
+  const settle = (ms = 100) => new Promise((r) => setTimeout(r, ms));
+
+  it("signs an event the way Nostr asks", () => {
+    const secret = nostrCrypto().schnorr.utils.randomSecretKey();
+    const event = WP.nostrEvent(secret, "tag", 'a "note" é', 1_800_000_000_999);
+    const text = JSON.stringify([0, event.pubkey, 1_800_000_000, 25050, [["t", "tag"]], 'a "note" é']);
+    expect(event.id).toBe(createHash("sha256").update(text).digest("hex"));
+    const bytes = (hex: string) => Uint8Array.from(Buffer.from(hex, "hex"));
+    expect(nostrCrypto().schnorr.verify(bytes(event.sig), bytes(event.id), bytes(event.pubkey))).toBe(true);
+  });
+
+  it("delivers a note once when some relays are down, and hides who it is from and for", async () => {
+    const events: any[] = [];
+    const [one, two] = await Promise.all([1, 2].map(() => startRooms({ host: "127.0.0.1", port: 0, anyOrigin: true })));
+    const g = globalThis as any;
+    const real = g.WebSocket;
+    g.addEventListener ??= () => {};
+    g.removeEventListener ??= () => {};
+    g.WebSocket = class extends real {
+      send(text: string) {
+        events.push(text);
+        super.send(text);
+      }
+    };
+    try {
+      const relays = [one!, two!].map((r) => `ws://127.0.0.1:${r.port}/relay`).concat("ws://127.0.0.1:1/dead");
+      const [a, b] = [K.newDevice(), K.newDevice()];
+      const got: string[] = [];
+      const states: boolean[] = [];
+      const listener = WP.connectRelays({ relays }, b, (note: string) => got.push(note), (up: boolean) => states.push(up));
+      const sender = WP.connectRelays({ relays }, a, () => {});
+      await settle();
+      sender.send(b.key, K.seal(a, b.key, "first"));
+      await settle();
+      await one!.close();
+      sender.send(b.key, K.seal(a, b.key, "second"));
+      await settle();
+      expect(got.map((note) => K.unseal(b, note))).toEqual([{ from: a.key, body: "first" }, { from: a.key, body: "second" }]);
+      expect(events.some((text) => text.includes(a.key) || text.includes(b.key))).toBe(false);
+      expect(states).toEqual([true]);
+      await two!.close();
+      await settle();
+      expect(states).toEqual([true, false]);
+      listener.stop();
+      sender.stop();
     } finally {
-      await rooms.close();
+      g.WebSocket = real;
     }
   });
+
+  it("sends a note once a relay opens, when none was open yet", async () => {
+    const rooms = await startRooms({ host: "127.0.0.1", port: 0, anyOrigin: true });
+    const config = { relays: [`ws://127.0.0.1:${rooms.port}/relay`] };
+    const [a, b] = [K.newDevice(), K.newDevice()];
+    const got: string[] = [];
+    const listener = WP.connectRelays(config, b, (note: string) => got.push(note));
+    await settle();
+    const sender = WP.connectRelays(config, a, () => {});
+    sender.send(b.key, "early");
+    await settle();
+    expect(got).toEqual(["early"]);
+    listener.stop();
+    sender.stop();
+    await rooms.close();
+  });
+});
+
+it("serves the pages sealed, with its own relay first in the list", async () => {
+  const rooms = await startRooms({ host: "127.0.0.1", port: 0, relays: ["wss://relay.wallport.example"], stun: [] });
+  const base = `http://127.0.0.1:${rooms.port}`;
+  try {
+    const frame = await fetch(base + "/frame.html");
+    expect(frame.headers.get("content-security-policy")).toMatch(/^sandbox allow-scripts; default-src 'none'/);
+    expect((await fetch(base + "/phone.html")).headers.get("content-security-policy")).toContain("script-src 'self';");
+    expect((await fetch(base + "/../src/main.ts")).status).toBe(404);
+    expect(await (await fetch(base + "/config.json")).json()).toMatchObject({ relays: ["/relay", "wss://relay.wallport.example"], stun: [] });
+    // A page from elsewhere may not use this relay.
+    const outsider = new WebSocket(base.replace("http", "ws") + "/relay", { origin: "https://elsewhere.example" });
+    await expect(new Promise((resolve, reject) => outsider.on("open", resolve).on("error", reject))).rejects.toThrow();
+  } finally {
+    await rooms.close();
+  }
 });
