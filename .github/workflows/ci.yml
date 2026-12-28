@@ -67,9 +67,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/upload-pages-artifact@v5
         with:
+          # Named for the attempt, because a re-run keeps the last attempt's copy and publishing refuses two.
+          name: github-pages-${{ github.run_attempt }}
           path: rooms/public
       - uses: actions/deploy-pages@v5
         id: publish
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
   android:
     runs-on: ubuntu-24.04
