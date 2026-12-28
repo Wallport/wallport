@@ -4,7 +4,7 @@ Wallport is early, so open an issue before you start anything large.
 
 ## Checks
 
-From `home-server/`, all of these must pass:
+From `home-server/` and from `rooms/`, all of these must pass:
 
 ```bash
 npm ci

@@ -13,6 +13,9 @@ Include what you found, how to reproduce it, and the commit you used.
 
 ## What to know before you run it
 
+- Rooms run other people's apps. [How an app is sealed](rooms/README.md#how-an-app-is-sealed)
+  says what is blocked and the one gap that remains.
+- Anyone who has a room's join code can join it until the owner turns it off.
 - The home server uses plain HTTP. Run it on a network you trust, or put it
   behind a proxy that adds TLS.
 - Anyone with its MCP bearer token controls every paired display. The token is

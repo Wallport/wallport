@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="wallport-parts" content="Question screen, Buzzer">
+<title>Buzzer quiz</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #15102e; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #app { height: 100%; display: flex; flex-direction: column; padding: 4vmin; gap: 3vmin; }
+  h1, p { margin: 0; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  button:focus-visible { outline: 1vmin solid #fff; outline-offset: 0.6vmin; }
+  .center { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3vmin; }
+  .q { font-size: 7.6vmin; line-height: 1.12; font-weight: 700; max-width: 20em; }
+  .big { font-size: 10vmin; line-height: 1.05; font-weight: 800; }
+  .say { font-size: 4.2vmin; color: #cfc6f5; min-height: 1.3em; }
+  .choices { display: flex; flex-wrap: wrap; gap: 2vmin; width: 100%; max-width: 150vmin; }
+  .choices > * { flex: 1 1 40%; padding: 3vmin; border-radius: 2vmin; background: #2b2255; font-size: 4.8vmin; font-weight: 600; text-align: center; }
+  .choices .right { background: #1f9d61; }
+  .choices .wrong { background: #7c2440; }
+  .choices .dull { opacity: 0.45; }
+  .bar { height: 1.2vmin; border-radius: 1vmin; background: #2b2255; overflow: hidden; width: 100%; max-width: 150vmin; }
+  .bar i { display: block; height: 100%; background: #ffd54a; transform-origin: left; animation: drain linear forwards; }
+  @keyframes drain { to { transform: scaleX(0); } }
+  .teams { display: flex; flex-wrap: wrap; gap: 2vmin; justify-content: center; }
+  .team { padding: 1.6vmin 3vmin; border-radius: 1.6vmin; font-size: 3.6vmin; font-weight: 700; color: #15102e; }
+  .team b { margin-left: 0.5em; font-size: 1.3em; }
+  .team.away { opacity: 0.4; }
+  .buzz { width: 74vmin; height: 74vmin; max-height: 82%; border-radius: 50%; font-size: 13vmin; font-weight: 800; color: #15102e; border: 2.4vmin solid rgba(255,255,255,0.35); touch-action: manipulation; }
+  .buzz:active { transform: scale(0.96); }
+  .buzz:disabled { opacity: 0.3; cursor: default; }
+  .start { padding: 3vmin 7vmin; border-radius: 2.4vmin; background: #ffd54a; color: #15102e; font-size: 6vmin; font-weight: 800; }
+  .pick { height: 100%; align-content: stretch; }
+  .pick button { min-height: 24vmin; font-size: 6vmin; }
+  @media (prefers-reduced-motion: reduce) { .buzz:active { transform: none; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  "use strict";
+  var QUESTIONS = [
+    ["Which planet is the hottest?", ["Mercury", "Venus", "Mars", "Jupiter"], 1],
+    ["Who was the first person in space?", ["Neil Armstrong", "Valentina Tereshkova", "Yuri Gagarin", "John Glenn"], 2],
+    ["About how long does sunlight take to reach Earth?", ["8 seconds", "8 minutes", "8 hours", "8 days"], 1],
+    ["Which planet spins on its side?", ["Uranus", "Saturn", "Earth", "Neptune"], 0],
+    ["Where is Olympus Mons, the tallest volcano on any planet?", ["Venus", "Earth", "Mercury", "Mars"], 3],
+    ["Which planet has the most known moons?", ["Jupiter", "Saturn", "Neptune", "Uranus"], 1],
+    ["Which moon has a thick atmosphere?", ["Titan", "Europa", "Our Moon", "Phobos"], 0],
+    ["What is the nearest large galaxy to ours?", ["The Whirlpool", "The Sombrero", "Andromeda", "The Pinwheel"], 2]
+  ];
+  var COLOURS = ["#ff8a65", "#4dd0e1", "#aed581", "#f48fb1", "#ffd54f", "#b39ddb", "#80cbc4", "#ffab91"];
+  // How long each step lasts, in seconds. The lead screen keeps the time.
+  var LASTS = { ask: 25, answer: 12, reveal: 5 };
+  var w = wallport, box = document.getElementById("app"), since = Date.now(), wasLead = false;
+
+  function game() { return w.get("game") || { step: "lobby", q: 0, who: null, out: [], turn: 0 }; }
+  function score(id) { return w.get("score:" + id) || 0; }
+  function buzzers() { return w.people().filter(function (p) { return p.part === "Buzzer"; }); }
+  function person(id) { return w.people().filter(function (p) { return p.id === id; })[0]; }
+  function name(id) { var p = person(id); return p ? p.name : "Someone"; }
+  function colour(id) {
+    var ids = buzzers().map(function (p) { return p.id; });
+    return COLOURS[Math.max(0, ids.indexOf(id)) % COLOURS.length];
+  }
+
+  // ---- the lead screen runs the game ----
+
+  function move(change) {
+    var g = game();
+    for (var k in change) g[k] = change[k];
+    g.turn++;
+    since = Date.now();
+    w.set("game", g);
+    draw();
+  }
+  function everyoneOut(out) {
+    return buzzers().filter(function (p) { return p.here; }).every(function (p) { return out.indexOf(p.id) >= 0; });
+  }
+  function missed(g) {
+    var out = g.out.concat(g.who);
+    if (everyoneOut(out)) move({ step: "reveal", out: out, picked: null, won: false });
+    else move({ step: "ask", who: null, out: out });
+  }
+  w.onMessage(function (kind, data, from) {
+    var g = game(), p = person(from);
+    if (!w.lead || !p || p.part !== "Buzzer") return;
+    if (kind === "start" && (g.step === "lobby" || g.step === "done")) {
+      buzzers().forEach(function (b) { w.set("score:" + b.id, 0); });
+      move({ step: "ask", q: 0, who: null, out: [], picked: null, won: false });
+    } else if (kind === "buzz" && g.step === "ask" && data === g.q && g.out.indexOf(from) < 0) {
+      move({ step: "answer", who: from });
+    } else if (kind === "pick" && g.step === "answer" && g.who === from) {
+      if (data !== QUESTIONS[g.q][2]) return missed(g);
+      w.set("score:" + from, score(from) + 100);
+      move({ step: "reveal", picked: data, won: true });
+    }
+  });
+  setInterval(function () {
+    if (w.lead && !wasLead) since = Date.now();
+    wasLead = w.lead;
+    var g = game();
+    if (!w.lead || !LASTS[g.step] || Date.now() - since < LASTS[g.step] * 1000) return;
+    if (g.step === "ask") move({ step: "reveal", who: null, picked: null, won: false });
+    else if (g.step === "answer") missed(g);
+    else if (g.q + 1 < QUESTIONS.length) move({ step: "ask", q: g.q + 1, who: null, out: [], picked: null, won: false });
+    else move({ step: "done", who: null });
+  }, 200);
+
+  // ---- drawing ----
+
+  function add(parent, tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    parent.appendChild(el);
+    return el;
+  }
+  function button(parent, cls, text, fn) {
+    var b = add(parent, "button", cls, text);
+    b.type = "button";
+    b.onclick = fn;
+    return b;
+  }
+  function timer(parent, g) {
+    var i = add(add(parent, "div", "bar"), "i");
+    i.style.animationDuration = LASTS[g.step] + "s";
+  }
+  function teams(parent) {
+    var row = add(parent, "div", "teams");
+    buzzers().forEach(function (p) {
+      var t = add(row, "span", p.here ? "team" : "team away", p.name);
+      t.style.background = colour(p.id);
+      add(t, "b", "", score(p.id));
+    });
+  }
+  function winners() {
+    var list = buzzers(), top = Math.max.apply(null, list.map(function (p) { return score(p.id); }));
+    if (!list.length || top <= 0) return "Nobody scored";
+    var names = list.filter(function (p) { return score(p.id) === top; }).map(function (p) { return p.name; });
+    return names.length === 1 ? names[0] + " wins!" : "A draw: " + names.join(" and ");
+  }
+
+  function drawQuestions(g) {
+    var mid = add(box, "div", "center"), q = QUESTIONS[g.q];
+    if (g.step === "lobby") {
+      add(mid, "h1", "big", "Space quiz");
+      add(mid, "p", "say", buzzers().length ? "Press Start on any buzzer." : "Add another screen, or let people join with their phones, to get a buzzer.");
+    } else if (g.step === "done") {
+      add(mid, "h1", "big", winners());
+      add(mid, "p", "say", "Press Play again on any buzzer.");
+    } else {
+      add(mid, "p", "say", "Question " + (g.q + 1) + " of " + QUESTIONS.length);
+      add(mid, "h1", "q", q[0]);
+      var list = add(mid, "div", "choices");
+      q[1].forEach(function (text, i) {
+        add(list, "div", g.step === "reveal" ? (i === q[2] ? "right" : "dull") : "", text);
+      });
+      timer(mid, g);
+      add(mid, "p", "say", g.step === "ask" ? (g.out.length ? "Wrong. Anyone else?" : "Buzz when you know it.")
+        : g.step === "answer" ? name(g.who) + " buzzed first."
+        : g.won ? name(g.who) + " got it. 100 points!" : "Nobody got that one.");
+    }
+    teams(box);
+  }
+  function drawBuzzer(g) {
+    var me = w.me.id, q = QUESTIONS[g.q], mid = add(box, "div", "center");
+    if (g.step === "lobby" || g.step === "done") {
+      add(mid, "h1", "big", g.step === "done" ? winners() : w.me.name);
+      add(mid, "p", "say", g.step === "done" ? "You scored " + score(me) + "." : "You're a buzzer.");
+      button(mid, "start", g.step === "done" ? "Play again" : "Start", function () { w.send("start"); });
+    } else if (g.step === "answer" && g.who === me) {
+      add(mid, "p", "say", q[0]);
+      var list = add(mid, "div", "choices pick");
+      q[1].forEach(function (text, i) {
+        button(list, "", text, function () { w.send("pick", i); });
+      });
+      timer(mid, g);
+    } else {
+      var out = g.out.indexOf(me) >= 0;
+      var b = button(mid, "buzz", "BUZZ", function () { w.send("buzz", g.q); });
+      b.style.background = colour(me);
+      b.disabled = g.step !== "ask" || out;
+      add(mid, "p", "say", g.step === "answer" ? name(g.who) + " buzzed first."
+        : g.step === "reveal" ? (g.won ? (g.who === me ? "Right! 100 points." : name(g.who) + " got it.") : "It was " + q[1][q[2]] + ".")
+        : out ? "You're out until the next question." : w.me.name + ": " + score(me));
+    }
+  }
+  var drawn = "";
+  function draw() {
+    if (!w.me) return;
+    // Redraw only when something on show has changed, so a press is never lost to a redraw.
+    var now = JSON.stringify([w.me, w.people(), w.all()]);
+    if (now === drawn) return;
+    drawn = now;
+    box.textContent = "";
+    if (w.me.part === "Question screen") drawQuestions(game());
+    else drawBuzzer(game());
+  }
+  w.onChange(draw);
+  w.onPeople(draw);
+  draw();
+})();
+</script>
+</body>
+</html>

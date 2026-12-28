@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' ws: wss:; frame-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Your room · Wallport</title>
+    <link rel="icon" type="image/svg+xml" href="favicon-light.svg" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="favicon-dark.svg" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="phone.css" />
+  </head>
+  <body>
+    <main>
+      <img class="logo" src="logo.svg" alt="Wallport" />
+
+      <section id="elsewhere" hidden>
+        <h1>Your room is open in another tab</h1>
+        <button id="here" class="main" type="button">Use it here</button>
+      </section>
+
+      <form id="admit" class="card" hidden>
+        <h1>Add this screen?</h1>
+        <div id="owner-row">
+          <label for="owner">Your name</label>
+          <input id="owner" maxlength="24" autocomplete="off" />
+        </div>
+        <label for="name">Name for the screen</label>
+        <input id="name" maxlength="24" autocomplete="off" />
+        <p class="fine">You choose what runs on it. Apps run in two sealed frames on the screen: they can't load or open web addresses, or read anything saved in its browser.</p>
+        <button class="main" type="submit">Add screen</button>
+        <button id="not-now" class="quiet" type="button">Not now</button>
+      </form>
+
+      <p id="status" role="status"></p>
+
+      <section id="empty" hidden>
+        <h1>No room yet</h1>
+        <p>Open <strong id="address"></strong> on a TV, tablet or laptop. Then scan the code it shows with this phone's camera.</p>
+      </section>
+
+      <div id="room" hidden>
+        <h1>Your room</h1>
+        <p id="reach"></p>
+
+        <h2>Screens</h2>
+        <ul id="screens"></ul>
+        <p class="fine">To add another, open <strong class="address"></strong> on it and scan its code.</p>
+
+        <h2>App</h2>
+        <p id="running"></p>
+        <div class="row">
+          <button id="quiz" class="main" type="button">Start buzzer quiz</button>
+          <button id="stop" class="quiet" type="button">Stop</button>
+        </div>
+        <label class="file">Or run an HTML file from this phone<input id="file" type="file" accept=".html,text/html" /></label>
+
+        <h2>People</h2>
+        <ul id="people"></ul>
+        <button id="invite" class="quiet" type="button"></button>
+        <div id="code" hidden>
+          <a id="qr" aria-label="Code for people to join"></a>
+          <p class="fine">Anyone who scans this can join in, even while your phone is off.</p>
+        </div>
+
+        <h2>Finish</h2>
+        <button id="end" class="danger" type="button">End the room</button>
+        <p class="fine">Every linked screen goes back to its code and forgets the room.</p>
+      </div>
+    </main>
+    <script src="vendor/nacl.js"></script>
+    <script src="vendor/qrcode.js"></script>
+    <script src="vendor/nostr.js"></script>
+    <script src="keys.js"></script>
+    <script src="store.js"></script>
+    <script src="relays.js"></script>
+    <script src="net.js"></script>
+    <script src="mesh.js"></script>
+    <script src="member.js"></script>
+    <script src="phone.js"></script>
+  </body>
+</html>

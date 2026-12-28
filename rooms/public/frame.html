@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- The server sends this policy too. It is repeated for hosts that cannot set headers. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'" />
+    <title>App</title>
+    <style>
+      html, body, iframe { margin: 0; border: 0; width: 100%; height: 100%; display: block; overflow: hidden; background: #0b0d10; }
+    </style>
+  </head>
+  <body>
+    <script>
+      /* The outer of an app's two sealed frames. It holds no app code: it writes
+         the app into the inner frame and passes messages each way. */
+      (function () {
+        "use strict";
+        var inner = null, watch;
+        function stop() {
+          clearInterval(watch);
+          if (inner) document.body.removeChild(inner);
+          inner = null;
+          parent.postMessage({ wallport: "stopped" }, "*");
+        }
+        addEventListener("message", function (event) {
+          var m = event.data;
+          if (!m) return;
+          if (event.source === parent) {
+            if (m.wallport === "run" && !inner) {
+              inner = document.createElement("iframe");
+              inner.setAttribute("sandbox", "allow-scripts");
+              inner.title = "App";
+              inner.srcdoc = m.html;
+              document.body.appendChild(inner);
+              /* An app has no reason to open a frame of its own, and a new one would have WebRTC back. */
+              watch = setInterval(function () {
+                if (inner && inner.contentWindow && inner.contentWindow.length > 0) stop();
+              }, 100);
+            } else if (m.wallport === "to-app" && inner) {
+              inner.contentWindow.postMessage(m, "*");
+            }
+          } else if (inner && event.source === inner.contentWindow && m.wallport === "from-app") {
+            parent.postMessage(m, "*");
+          }
+        });
+        parent.postMessage({ wallport: "frame-ready" }, "*");
+      })();
+    </script>
+  </body>
+</html>

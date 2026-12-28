@@ -1,0 +1,51 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b0d10; color: #e8eaed; font-family: "Libre Franklin", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+[hidden] { display: none !important; }
+h1 { margin: 0; font-size: 7vmin; line-height: 1.1; font-weight: 700; }
+p { margin: 0; font-size: 3.4vmin; line-height: 1.4; color: #c4c9d0; }
+.fine { font-size: 2.5vmin; color: #9aa4b2; }
+.trouble { font-size: 2.8vmin; color: #ffcf7d; }
+.trouble:empty { display: none; }
+.logo { height: 5vmin; width: auto; align-self: flex-start; }
+button { min-height: 44px; padding: 10px 18px; border: 0; border-radius: 10px; background: #232a33; color: #e6e8eb; font: inherit; font-size: 16px; cursor: pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #8ab4f8; outline-offset: 2px; }
+
+#intro { min-height: 100%; display: flex; align-items: center; justify-content: center; gap: 8vmin; padding: 6vmin; }
+.words { display: flex; flex-direction: column; gap: 3vmin; max-width: 80vmin; }
+.words button { align-self: flex-start; }
+.scan a, #side a { display: block; background: #fff; border-radius: 2vmin; padding: 2.5vmin; }
+.scan a { width: 62vmin; flex: none; }
+.scan svg, #side svg { display: block; width: 100%; height: auto; }
+
+/* The form people use on their own phones. */
+.join h1 { font-size: 32px; }
+.join .words { gap: 18px; width: 100%; max-width: 26rem; }
+.join p { font-size: 15px; }
+.join .logo { height: 24px; }
+.join form { display: flex; flex-direction: column; gap: 10px; }
+.join label { font-size: 16px; color: #c4c9d0; }
+.join input { min-height: 50px; padding: 10px 12px; border: 1px solid #3a414b; border-radius: 10px; background: #14181d; color: #fff; font: inherit; font-size: 18px; }
+.join form button { align-self: stretch; min-height: 50px; margin-top: 6px; background: #8ab4f8; color: #0b0d10; font-weight: 600; font-size: 18px; }
+
+/* In the room: the app, the join code beside it, and a strip that only Wallport writes. */
+#room { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; }
+#middle { flex: 1; min-height: 0; display: flex; }
+#stage { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+#stage .app { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; }
+#stage .app.shown { opacity: 1; pointer-events: auto; }
+#cover { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 3vmin; padding: 6vmin; background: #0b0d10; }
+#cover p { max-width: 110vmin; }
+#side { flex: none; width: 34vmin; padding: 3vmin; display: flex; flex-direction: column; justify-content: center; gap: 2vmin; text-align: center; border-left: 1px solid #262b33; }
+#side a { padding: 1.6vmin; border-radius: 1.4vmin; }
+#side p { color: #e8eaed; font-weight: 600; }
+@media (max-aspect-ratio: 1/1) {
+  #intro { flex-direction: column; }
+  #middle { flex-direction: column; }
+  #side { width: auto; flex-direction: row; align-items: center; border-left: 0; border-top: 1px solid #262b33; }
+  #side a { width: 26vmin; }
+}
+#strip { flex: none; display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 0 6px 0 16px; border-top: 1px solid #262b33; font-size: 15px; color: #c4c9d0; }
+#links { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#links::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%; background: #9be29b; }
+#links.alone::before { background: #ffcf7d; }
+#strip button { background: none; color: #9aa4b2; font-size: 15px; padding: 10px; }

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' ws: wss:; frame-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Wallport screen</title>
+    <link rel="icon" type="image/svg+xml" href="favicon-light.svg" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="favicon-dark.svg" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="screen.css" />
+  </head>
+  <body>
+    <main id="intro">
+      <div class="scan"><a id="qr" aria-label="Code to scan with your phone"></a></div>
+      <div class="words">
+        <img class="logo" src="logo.svg" alt="Wallport" />
+        <h1>Scan to use this screen</h1>
+        <p>Point your phone's camera at the code. That phone then decides what runs here.</p>
+        <p class="fine">Apps run in two sealed frames. They can't load or open web addresses, or read anything saved in this browser. When you leave the room, this screen forgets it.</p>
+        <p id="trouble" class="trouble" role="status"></p>
+        <button id="full" type="button">Full screen</button>
+      </div>
+    </main>
+    <script src="vendor/nacl.js"></script>
+    <script src="vendor/qrcode.js"></script>
+    <script src="vendor/nostr.js"></script>
+    <script src="keys.js"></script>
+    <script src="store.js"></script>
+    <script src="relays.js"></script>
+    <script src="net.js"></script>
+    <script src="mesh.js"></script>
+    <script src="stage.js"></script>
+    <script src="member.js"></script>
+    <script src="screen.js"></script>
+  </body>
+</html>
