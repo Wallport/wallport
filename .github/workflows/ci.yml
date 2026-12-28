@@ -50,6 +50,27 @@ jobs:
         env:
           CHROME: /usr/bin/google-chrome
 
+  # Puts the rooms page on GitHub Pages: plain files, once their checks have passed.
+  publish-rooms:
+    if: github.event_name == 'push'
+    needs: rooms
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    concurrency: pages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: rooms/public
+      - uses: actions/deploy-pages@v5
+        id: publish
+
   android:
     runs-on: ubuntu-24.04
     steps:

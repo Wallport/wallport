@@ -10,6 +10,7 @@ This is a first version. [What doesn't work yet](#what-doesnt-work-yet) is below
 
 Rooms is a folder of plain files, `public/`. Put it on any web host that serves
 `https` and open its address on each screen. There is no server of ours to run.
+This repository publishes it at <https://wallport.github.io/wallport/> from `main`.
 
 To try it from your own computer, with Node 22 or later:
 
