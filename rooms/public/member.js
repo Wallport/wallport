@@ -162,7 +162,8 @@
       clearInterval(timer);
       WP.savedMember.clear();
       stage.clear();
-      if (mesh) mesh.stop();
+      if (mesh && why === "left") mesh.leave();
+      else if (mesh) mesh.stop();
       document.body.removeChild(root);
       out(why);
     }

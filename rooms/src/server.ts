@@ -5,10 +5,10 @@
  * and devices then meet through the public relays in public/config.json. The
  * relay here is for a network with no internet, and for tests.
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFile, realpath } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { networkInterfaces } from "node:os";
-import { extname, join, relative } from "node:path";
+import { extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer, type WebSocket } from "ws";
 
@@ -54,9 +54,11 @@ export function attachRelay(server: Server, path: string, anyOrigin = false) {
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_EVENT });
   server.on("upgrade", (req, socket, head) => {
     // Only pages from this address: another website must not use a visitor's browser to post here.
-    let from = "";
+    // A browser always says where a page came from. An agent (src/agent.ts) is not a page, and doesn't.
+    let from: string | undefined;
     try {
-      from = new URL(req.headers.origin ?? "").host;
+      if (req.headers.origin !== undefined) from = new URL(req.headers.origin).host;
+      else from = req.headers.host;
     } catch {}
     if (req.url !== path || (!anyOrigin && from !== req.headers.host) || sockets.clients.size >= MAX_SOCKETS) return void socket.destroy();
     sockets.handleUpgrade(req, socket, head, (client) => sockets.emit("connection", client));
@@ -120,6 +122,8 @@ export interface RoomsOptions {
   stun?: string[];
   /** Lets pages served from elsewhere use this server's relay. */
   anyOrigin?: boolean;
+  /** The folder of pages to serve: public/ by default. */
+  pages?: string;
 }
 
 /** This machine's address on the local network. */
@@ -137,28 +141,35 @@ function deviceAddress(req: IncomingMessage): string | null {
   return /^\d+(\.\d+){3}$/.test(address) ? address : null;
 }
 
+/**
+ * Reads a page's file as it is now, so an edit shows on the next load. Only the
+ * file's one exact path will do: links that lead out of the folder, "..", and
+ * other spellings that a disk accepts (such as capitals on a Mac) find nothing.
+ */
+async function readPage(folder: string, path: string): Promise<{ type: string; body: Buffer } | null> {
+  const type = TYPES[extname(path)];
+  if (!type) return null;
+  try {
+    const root = await realpath(folder);
+    const file = await realpath(join(root, path));
+    if (!file.startsWith(root + sep) || file !== root + path.replaceAll("/", sep)) return null;
+    return { type, body: await readFile(file) };
+  } catch {
+    return null;
+  }
+}
+
 export async function startRooms(options: RoomsOptions = {}) {
-  const files = new Map<string, { type: string; body: Buffer }>();
-  const load = (dir: string) => {
-    for (const name of readdirSync(dir)) {
-      const path = join(dir, name);
-      if (statSync(path).isDirectory()) load(path);
-      else {
-        const type = TYPES[extname(name)];
-        if (type) files.set("/" + relative(PUBLIC, path).replaceAll("\\", "/"), { type, body: readFileSync(path) });
-      }
-    }
-  };
-  load(PUBLIC);
+  const pages = options.pages ?? PUBLIC;
   const ROUTES: Record<string, string> = { "/": "/index.html" };
-  const defaults = JSON.parse(readFileSync(join(PUBLIC, "config.json"), "utf8"));
   let port = options.port ?? 7412;
 
-  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
+  const answer = async (req: IncomingMessage, res: ServerResponse) => {
     const headers = { "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cache-control": "no-cache" };
     const path = (req.url ?? "/").split("?")[0]!;
     if (req.method !== "GET" && req.method !== "HEAD") return void res.writeHead(405, headers).end();
     if (path === "/config.json") {
+      const defaults = JSON.parse(await readFile(join(pages, "config.json"), "utf8"));
       const lan = lanAddress();
       const address = options.publicUrl ? `${options.publicUrl}/` : lan ? `http://${lan}:${port}/` : null;
       res.writeHead(200, { ...headers, "content-type": "application/json" });
@@ -170,7 +181,7 @@ export async function startRooms(options: RoomsOptions = {}) {
         stun: options.stun ?? defaults.stun,
       }));
     }
-    const file = files.get(ROUTES[path] ?? path);
+    const file = await readPage(pages, ROUTES[path] ?? path);
     if (!file) return void res.writeHead(404, { ...headers, "content-type": "text/plain" }).end("Not found");
     res.writeHead(200, {
       ...headers,
@@ -178,6 +189,14 @@ export async function startRooms(options: RoomsOptions = {}) {
       "content-security-policy": path === "/frame.html" ? FRAME_CSP : PAGE_CSP,
     });
     res.end(file.body);
+  };
+  const server = createServer((req, res) => {
+    answer(req, res).catch((error) => {
+      // Such as config.json saved half-edited: say so, and keep serving.
+      console.error(`${req.url}: ${error instanceof Error ? error.message : error}`);
+      if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" });
+      res.end("Something went wrong");
+    });
   });
 
   const relay = attachRelay(server, "/relay", options.anyOrigin);

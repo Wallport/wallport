@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' ws: wss:; frame-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Let an agent in · Wallport</title>
+    <link rel="icon" type="image/svg+xml" href="favicon-light.svg" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="favicon-dark.svg" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="screen.css" />
+  </head>
+  <body>
+    <main id="intro">
+      <div class="scan"><a id="qr" aria-label="Code to scan with your phone"></a></div>
+      <div class="words">
+        <img class="logo" src="logo.svg" alt="Wallport" />
+        <h1 id="title">Let an agent into your room</h1>
+        <p>Scan this with the phone that runs your room. If you have no room yet, this starts one.</p>
+        <p class="fine">Your phone asks before it lets the agent in. The code works once, and only while the agent is waiting.</p>
+        <p id="trouble" class="trouble" role="status"></p>
+      </div>
+    </main>
+    <script src="vendor/nacl.js"></script>
+    <script src="vendor/qrcode.js"></script>
+    <script src="keys.js"></script>
+    <script src="member.js"></script>
+    <script src="agent.js"></script>
+  </body>
+</html>

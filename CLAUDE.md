@@ -35,6 +35,9 @@ Credit any code copied from another project.
   sandbox, `phone.js` the owner's phone. It must keep working from a plain file
   host, in any folder: relative links, and no server code.
 - `rooms/src/server.ts`: serves those pages, with a small relay for offline use and tests.
+- `rooms/src/agent.ts`: a coding agent as a member of a room, running the pages' own scripts in
+  Node. `rooms/src/agent-mcp.ts` is its MCP tools, started by `rooms/agent.mjs`. Nothing may
+  print to stdout there but MCP.
 - `home-server/src/server.ts`: HTTP, display WebSocket, page rendering, security headers.
 - `home-server/src/registry.ts`: displays, pairing codes and pages (one JSON file).
 - `home-server/src/mcp.ts`: the MCP tools and the instructions an AI client is given.
@@ -53,8 +56,9 @@ Credit any code copied from another project.
 - In rooms, relays only introduce devices. Never send app data or anything
   unsealed through them, never let them vouch for a key, and make tries at an
   absent device rarer over time, because the relays are other people's.
-- In rooms, only a record signed by the owner's phone changes who is in or what
-  runs. App code runs only in the inner frame of `rooms/public/frame.html`.
+- In rooms, only a record signed by the owner's phone changes who is in. What
+  runs changes only by that record, or by a choice signed with an agent's key
+  that the record names. App code runs only in the inner frame of `rooms/public/frame.html`.
 - A page is untrusted code. It is served only through a single-use
   `/render/<ticket>` address with the `PAGE_CSP` header (opaque origin, no
   network). Do not loosen that policy or add another way to reach page HTML.

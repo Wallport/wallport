@@ -21,20 +21,14 @@
       });
     }
     function wait() {
-      // A new key and a new one-time secret each time, so an old code admits nobody.
-      var device = WP.keys.newDevice(), secret = WP.keys.random(16);
-      var relays = WP.connectRelays(config, device, function (note) {
-        var opened = WP.keys.unseal(device, note), body = opened && opened.body;
-        if (!body || body.k !== "welcome" || body.secret !== secret) return;
-        var record = WP.readRecord(body.room, body.signed);
-        if (!record || record.owner !== opened.from) return;
-        if (!record.members.some(function (m) { return m.key === device.key; })) return;
-        relays.stop();
-        enter({ room: body.room, device: device, signed: body.signed, role: "display" }, true);
-      }, function (up) {
+      // A new key each time, so nobody can follow this screen from one room to the next.
+      var device = WP.keys.newDevice();
+      var welcome = WP.awaitWelcome(config, device, function (up) {
         trouble.textContent = up ? "" : "Can't reach any of the relays that introduce devices. Trying again…";
+      }, function (room, signed) {
+        enter({ room: room, device: device, signed: signed, role: "display" }, true);
       });
-      WP.drawCode(document.getElementById("qr"), config.address + "phone.html#s=" + device.key + "." + secret);
+      WP.drawCode(document.getElementById("qr"), config.address + "phone.html#s=" + device.key + "." + welcome.secret);
     }
     var saved = WP.savedMember.read();
     if (saved && saved.role === "display") enter(saved, false);
