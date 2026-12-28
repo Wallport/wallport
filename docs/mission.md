@@ -11,7 +11,7 @@ It is for people who are together and want something on the screens now. It
 should work across the internet too, but the room comes first.
 
 None of the promises below is fully met yet. They are what the project is built
-towards.
+towards. [Rooms](../rooms/) has a first version of the base.
 
 ## Five promises
 
@@ -39,23 +39,22 @@ makes things. They are never sent to a screen.
 The [home server](../home-server/) becomes an optional, always-on member of a
 room. Nothing in the project may depend on a hosted service.
 
-## Joining, as planned
+## Joining
 
 1. The screen opens a static page, makes its own key, and shows a QR code with
-   that key's fingerprint and a one-time secret.
-2. Your phone scans it. The camera read the fingerprint off the screen itself,
+   that key and a one-time secret.
+2. Your phone scans it. The camera read the key off the screen itself,
    so no server has to vouch for it.
 3. Your phone signs the screen into the room as a **display**: it can run apps
    and change their data, but not admit others.
 4. The screen links to the others, copies the room, and starts the app.
 
-Rooms need something small and fast, not a graph database. The plan is a
-simple shared key and value store plus a fast stream of live events:
+Rooms need something small and fast, not a graph database. They use a simple shared key and value store plus a fast stream of live events:
 
 | | Saved | Live |
 | --- | --- | --- |
 | For | Scores, settings, votes | Taps, cursors, timers, positions |
-| How it travels | A shared key and value store | Direct messages, newest wins, never stored |
+| How it travels | A shared key and value store | Direct messages, never stored |
 | A screen that joins late | Gets all of it | Gets only what happens next |
 
 ## What is hard
@@ -69,10 +68,11 @@ simple shared key and value store plus a fast stream of live events:
   devices.
 - **Small models and phones.** The phone is the natural maker and the worst
   place to run a model.
-- **Other people's code on other people's screens.** In rooms, every app will run
-  inside a secure double iframe sandbox with no network access, and shared data
-  will go only through the room. The display will say so clearly before anything
-  is shown on it. (The home server today uses one sandboxed iframe with a strict
+- **Other people's code on other people's screens.** In rooms, every app runs
+  inside a double iframe sandbox that blocks network requests, and shared data
+  goes only through the room. The display says so before anything is shown on
+  it. Browsers have no policy that blocks WebRTC, so
+  [one gap remains](../rooms/README.md#how-an-app-is-sealed). (The home server today uses one sandboxed iframe with a strict
   content policy, and shows no such notice.)
 
 ## First demo

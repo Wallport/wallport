@@ -3,3 +3,6 @@ Copyright 2026 The Wallport authors
 
 This product includes the Libre Franklin font, licensed under the SIL Open Font
 License 1.1. See home-server/public/fonts/OFL.txt.
+
+Rooms includes tweetnacl (public domain) and qrcode-generator (MIT). See
+rooms/public/vendor/LICENSES.txt.

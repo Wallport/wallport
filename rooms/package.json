@@ -1,0 +1,29 @@
+{
+  "name": "wallport-rooms",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "Rooms: screens joined by a scan and linked directly to each other",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check:browser": "tsx scripts/browser-check.ts"
+  },
+  "dependencies": {
+    "tsx": "^4.23.15",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
+    "jsqr": "^1.4.0",
+    "playwright-core": "^1.50.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

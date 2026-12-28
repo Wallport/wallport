@@ -12,6 +12,7 @@ dist/
 
 /home-server/data/
 /home-server/browser-check/
+/rooms/browser-check/
 /home-server/downloads/*.apk
 
 /android/.gradle/
