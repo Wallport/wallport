@@ -89,7 +89,9 @@ try {
   await phone.locator("#status", { hasText: "TV is in" }).waitFor();
 
   const links: string = await call("join_room");
-  const [codePage, phoneLink] = links.match(/http\S+/g)!;
+  const [brief, codePage, phoneLink] = links.match(/http\S+/g)!;
+  const opened = await fetch(brief!, { redirect: "manual" });
+  check("the short link opens the code's page", opened.status === 302 && opened.headers.get("location") === codePage && brief!.length < 30);
   const computer = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   computer.on("pageerror", (error) => check("the code page has no errors", false, error.message));
   await computer.goto(here(codePage!));

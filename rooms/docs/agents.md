@@ -33,6 +33,14 @@ claude mcp add --transport stdio --scope user wallport-rooms -- node /path/to/wa
 codex mcp add wallport-rooms -- node /path/to/wallport/rooms/agent.mjs
 ```
 
+Codex asks before it uses each Wallport tool. To let it use them all without
+asking, add this line under `[mcp_servers.wallport-rooms]` in
+`~/.codex/config.toml`:
+
+```toml
+default_tools_approval_mode = "approve"
+```
+
 ### GitHub Copilot in the terminal
 
 ```bash
@@ -108,6 +116,8 @@ that can act without asking you.
   missing, run `node /path/to/wallport/rooms/agent.mjs` yourself. It should wait
   silently. An app that isn't started from a terminal may not find `node`: give
   it the full path that `which node` prints.
+- **The agent seems stuck.** It may be waiting for you to approve a tool. Look
+  for a question in its window.
 - **It scans, but never links.** A VPN on the computer or phone can block direct
   links. Turn it off and try again.
 - **An agent that runs in the cloud** is on another network, and will usually
