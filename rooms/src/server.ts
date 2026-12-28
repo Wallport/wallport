@@ -54,9 +54,11 @@ export function attachRelay(server: Server, path: string, anyOrigin = false) {
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_EVENT });
   server.on("upgrade", (req, socket, head) => {
     // Only pages from this address: another website must not use a visitor's browser to post here.
-    let from = "";
+    // A browser always says where a page came from. An agent (src/agent.ts) is not a page, and doesn't.
+    let from: string | undefined;
     try {
-      from = new URL(req.headers.origin ?? "").host;
+      if (req.headers.origin !== undefined) from = new URL(req.headers.origin).host;
+      else from = req.headers.host;
     } catch {}
     if (req.url !== path || (!anyOrigin && from !== req.headers.host) || sockets.clients.size >= MAX_SOCKETS) return void socket.destroy();
     sockets.handleUpgrade(req, socket, head, (client) => sockets.emit("connection", client));

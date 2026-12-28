@@ -21,15 +21,15 @@
       </section>
 
       <form id="admit" class="card" hidden>
-        <h1>Add this screen?</h1>
+        <h1 id="admit-title"></h1>
         <div id="owner-row">
           <label for="owner">Your name</label>
           <input id="owner" maxlength="24" autocomplete="off" />
         </div>
-        <label for="name">Name for the screen</label>
+        <label id="name-label" for="name"></label>
         <input id="name" maxlength="24" autocomplete="off" />
-        <p class="fine">You choose what runs on it. Apps run in two sealed frames on the screen: they can't load or open web addresses, or read anything saved in its browser.</p>
-        <button class="main" type="submit">Add screen</button>
+        <p id="admit-words" class="fine"></p>
+        <button id="admit-yes" class="main" type="submit"></button>
         <button id="not-now" class="quiet" type="button">Not now</button>
       </form>
 
@@ -63,6 +63,10 @@
           <a id="qr" aria-label="Code for people to join"></a>
           <p class="fine">Anyone who scans this can join in, even while your phone is off.</p>
         </div>
+
+        <h2>Agents</h2>
+        <ul id="agents"></ul>
+        <p class="fine">A coding agent on your computer can put apps on your screens. Ask it to join your room, then scan the code it gives you. <a href="https://github.com/Wallport/wallport/blob/main/rooms/docs/agents.md" target="_blank" rel="noopener">How to set one up</a></p>
 
         <h2>Finish</h2>
         <button id="end" class="danger" type="button">End the room</button>

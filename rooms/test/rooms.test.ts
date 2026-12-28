@@ -58,6 +58,12 @@ describe("store", () => {
   });
 });
 
+it("reads an app's name and parts from its page", () => {
+  const html = `<!doctype html><META charset=utf-8><meta content='Board, Buzzer &amp; bell,' name="wallport-parts"><title>\n Q &amp; A </title>`;
+  expect(WP.describeApp(html, "x")).toMatchObject({ name: "Q & A", parts: ["Board", "Buzzer & bell"], hash: K.hash(html) });
+  expect(WP.describeApp("<p>hi", "file.html")).toMatchObject({ name: "file.html", parts: [] });
+});
+
 it("offers the device's real address beside a hidden one", () => {
   const sdp = "a=mid:0\r\na=candidate:1 1 udp 2113 abc-def.local 50000 typ host\r\na=end";
   expect(WP.addAddress(sdp, "192.0.2.7").split("\r\n")[2]).toBe("a=candidate:1 1 udp 2113 192.0.2.7 50000 typ host");
@@ -71,6 +77,9 @@ describe("mesh", () => {
   let blocked: Set<string>;
   let meetingUp: boolean;
   let meshes: any[];
+  let open: any[];
+  const sendAs = (from: string, to: string, message: unknown) =>
+    open.find((l) => l.me === from && l.open && l.other?.me === to).send("room", JSON.stringify(message));
   beforeEach(() => {
     vi.useFakeTimers();
     listening = new Map();
@@ -78,6 +87,7 @@ describe("mesh", () => {
     blocked = new Set();
     meetingUp = true;
     meshes = [];
+    open = [];
   });
   afterEach(() => {
     for (const mesh of meshes) mesh.stop();
@@ -104,6 +114,7 @@ describe("mesh", () => {
           link.other = other;
           other.other = link;
           for (const end of [link, other]) {
+            open.push(end);
             end.open = true;
             later(() => end.open && end.events.open());
           }
@@ -255,6 +266,112 @@ describe("mesh", () => {
     await run(50);
     expect(far.values()).toEqual({ a: 1 });
     expect(far.heard.live).toEqual([["tap", 1, phone.me]]);
+  });
+
+  /** Lets an agent into a room, as the phone does. */
+  async function withAgent(screens = 2) {
+    const { keys, phone, members } = await room(screens);
+    const device = K.newDevice();
+    const signer = K.newSigner();
+    phone.publish((r: any) => r.members.push({ key: device.key, name: "Claude", role: "agent", part: null, sign: signer.key }));
+    const agent = start({ room: keys.room, device, signer, signed: phone.signed() });
+    await run();
+    return { keys, phone, members, agent };
+  }
+
+  it("lets an agent choose the app while the phone is away, and the phone keeps that choice when it is back", async () => {
+    const { phone, members, agent } = await withAgent();
+    phone.stop();
+    members[0].set("old", 1);
+    await run(3000);
+    const app = WP.describeApp("<title>Board</title>", "App");
+    agent.addApp("<title>Board</title>");
+    agent.choose(app);
+    await run(1500);
+    for (const screen of members) {
+      expect(screen.record().app).toEqual(app);
+      expect(screen.app()).toBe("<title>Board</title>");
+      expect(screen.values()).toEqual({});
+    }
+    members[1].set("new", 2);
+    const back = start({ ...phone.options, signed: phone.signed() });
+    await run();
+    expect(back.record().app).toEqual(app);
+    expect(back.values()).toEqual({ new: 2 });
+    // The phone has signed it, so it holds without the agent, and the phone can still change it.
+    agent.leave();
+    await run(2000);
+    expect(back.people().some((p: any) => p.role === "agent")).toBe(false);
+    expect(members[0].record().app).toEqual(app);
+    expect(members[0].values()).toEqual({ new: 2 });
+    back.publish((r: any) => (r.app = null));
+    await run(100);
+    expect(members[0].record().app).toBeNull();
+  });
+
+  it("crosses off an agent that quit while the phone was away, and keeps its app", async () => {
+    const { keys, phone, members, agent } = await withAgent();
+    phone.stop();
+    await run(3000);
+    const app = WP.describeApp("x", "X");
+    agent.addApp("x");
+    agent.choose(app);
+    await run(1000);
+    // Another device can't say goodbye for it.
+    const text = JSON.stringify({ room: keys.room, bye: agent.me });
+    sendAs(members[1].me, members[0].me, { t: "bye", by: agent.me, text, sig: K.sign(K.newSigner().secret, text) });
+    let back = start({ ...phone.options, signed: phone.signed() });
+    await run();
+    expect(back.people().some((p: any) => p.role === "agent")).toBe(true);
+    back.stop();
+    agent.leave();
+    await run(3000);
+    back = start({ ...phone.options, signed: back.signed() });
+    await run();
+    expect(back.people().some((p: any) => p.role === "agent")).toBe(false);
+    expect(back.record().app).toEqual(app);
+  });
+
+  it("ignores a choice of app from anyone but an agent the owner let in", async () => {
+    const { keys, phone, members, agent } = await withAgent();
+    const before = members[0].record().app;
+    const app = WP.describeApp("bad", "Bad");
+    // Reach into a link to say what an honest mesh never would.
+    const say = (choice: unknown) => sendAs(members[1].me, members[0].me, { t: "choice", choice });
+    const text = (room: string, n = 50) => JSON.stringify({ room, n, app });
+    const own = K.newSigner();
+    say({ by: members[1].me, text: text(keys.room), sig: K.sign(own.secret, text(keys.room)) });
+    say({ by: agent.me, text: text(keys.room), sig: K.sign(own.secret, text(keys.room)) });
+    // Signed by the agent, but for another room, and then too old.
+    say({ by: agent.me, text: text("other"), sig: K.sign(agent.options.signer.secret, text("other")) });
+    say({ by: agent.me, text: text(keys.room, 0), sig: K.sign(agent.options.signer.secret, text(keys.room, 0)) });
+    await run(100);
+    expect(members[0].record().app).toEqual(before);
+    phone.publish((r: any) => {
+      r.members = r.members.filter((m: any) => m.key !== agent.me);
+      r.removed = [agent.me];
+    });
+    await run(1000);
+    say({ by: agent.me, text: text(keys.room), sig: K.sign(agent.options.signer.secret, text(keys.room)) });
+    await run(100);
+    expect(members[0].record().app).toEqual(before);
+    expect(agent.heard.out).toEqual(["removed"]);
+  });
+
+  it("gives the first part to the earliest screen, unless the owner picks another", async () => {
+    const { phone, members, agent } = await withAgent(3);
+    const parts = () => members[2].people().filter((p: any) => p.role === "display").map((p: any) => p.part);
+    agent.choose({ ...WP.describeApp("x", "X"), parts: ["Board", "Buzzer"] });
+    await run(100);
+    expect(parts()).toEqual(["Board", "Buzzer", "Buzzer"]);
+    const pick = (i: number, part: string) => phone.publish((r: any) => (r.members[i].part = part));
+    pick(1, "Board");
+    await run(100);
+    expect(parts()).toEqual(["Buzzer", "Board", "Buzzer"]);
+    pick(1, "Buzzer");
+    pick(0, "Buzzer");
+    await run(100);
+    expect(parts()).toEqual(["Buzzer", "Buzzer", "Board"]);
   });
 
   it("starts each run of an app with no data from the last", async () => {

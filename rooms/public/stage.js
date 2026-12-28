@@ -80,11 +80,9 @@
 
     function view() {
       var m = mesh(), lead = m.lead(), mine = null;
-      var parts = m.record().app ? m.record().app.parts : [];
-      var people = m.people().filter(function (p) { return p.role !== "owner"; }).map(function (p) {
-        // The first part goes only to a screen that was given it. Everyone else takes the last.
-        var part = parts.indexOf(p.part) >= 0 ? p.part : parts[parts.length - 1] || null;
-        var out = { id: shortId(p.key), name: p.name, role: p.role, part: part, here: p.linked };
+      // An app runs on screens and players' phones. The owner and agents only look after it.
+      var people = m.people().filter(function (p) { return p.role === "display" || p.role === "player"; }).map(function (p) {
+        var out = { id: shortId(p.key), name: p.name, role: p.role, part: p.part, here: p.linked };
         if (p.me) mine = out;
         return out;
       });

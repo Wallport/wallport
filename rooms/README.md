@@ -32,6 +32,11 @@ npm start
 With no camera, open the link the code holds: each code is also a link.
 The strip along the bottom of each screen names the devices it is linked to.
 
+### Let a coding agent in
+
+Claude Code, GitHub Copilot and Codex can join a room and put apps on its
+screens. [Set one up](docs/agents.md).
+
 ### Settings
 
 `public/config.json` lists the relays that introduce devices and the STUN
@@ -55,6 +60,8 @@ rooms work on a network with no internet.
   is running (by its hash) and the join code. Every device holds a copy, checks
   the signature and passes on the newest. That is how they recognise each other
   while the phone is away.
+- **Agents.** A coding agent joins the same way, and the record also names a key
+  it signs with. With that it can choose which app runs, and nothing else.
 - **Introductions.** Devices find each other through public
   [Nostr](https://nostr.com) relays, which pass short notes to whoever is
   listening. Each note goes to every relay in the list, and one working relay is
@@ -142,5 +149,6 @@ npm run check:browser
 
 `check:browser` runs three screens, a phone and a player in headless Chrome,
 with the pages on a plain file host, then takes away the phone, the relays, the
-host and the lead screen. `CHROME=` picks the
+host and the lead screen. It then has an agent join a room and run apps with the
+phone away. `CHROME=` picks the
 browser.

@@ -3,6 +3,8 @@
 (function () {
   "use strict";
   var SAVED = "wallport.room", TAB = "wallport.tab", MAX_PEOPLE = 16, MAX_APP = 1024 * 1024;
+  var SCREEN_WORDS = "You choose what runs on it. Apps run in two sealed frames on the screen: they can't load or open web addresses, or read anything saved in its browser.";
+  var AGENT_WORDS = "It will be able to change what runs on your screens, and to see and change the app's shared data, even while your phone is away. Only let in an agent that you started yourself.";
   var K = WP.keys, $ = function (id) { return document.getElementById(id); };
   var tab = K.random(8), config = null, room = null, mesh = null, scanned = null, waiting = null, saving = null, stopped = false;
 
@@ -58,13 +60,6 @@
   function displays(record) {
     return record.members.filter(function (m) { return m.role === "display"; });
   }
-  /** The first part goes to one screen. Everyone else has the last. */
-  function givePart(record, member) {
-    if (!record.app || !record.app.parts.length) return void (member.part = null);
-    var first = record.app.parts[0];
-    var taken = record.members.some(function (m) { return m !== member && m.part === first; });
-    member.part = member.role !== "display" || taken ? record.app.parts[record.app.parts.length - 1] : first;
-  }
   function changed() {
     if (!mesh || !mesh.record() || stopped) return;
     var record = mesh.record();
@@ -75,9 +70,7 @@
     if (arrived.length) {
       return mesh.publish(function (r) {
         arrived.forEach(function (p) {
-          var member = { key: p.key, name: p.name, role: "player", part: null };
-          r.members.push(member);
-          givePart(r, member);
+          r.members.push({ key: p.key, name: p.name, role: "player", part: null });
         });
       });
     }
@@ -139,7 +132,7 @@
     var now = JSON.stringify([people, record.app, record.invite]);
     if (now === drawn) return;
     drawn = now;
-    [["screens", "display"], ["people", "player"]].forEach(function (list) {
+    [["screens", "display"], ["people", "player"], ["agents", "agent"]].forEach(function (list) {
       $(list[0]).textContent = "";
       people.filter(function (p) { return p.role === list[1]; }).forEach(function (p) { $(list[0]).appendChild(row(p)); });
     });
@@ -163,23 +156,27 @@
     }
     if (record && record.members.some(function (m) { return m.key === scanned.key; })) {
       scanned = null;
-      return say("That screen is already in your room.");
+      return say("That one is already in your room.");
     }
     $("owner-row").hidden = !!record;
-    $("name").value = "Screen " + (record ? displays(record).length + 1 : 1);
+    var agent = !!scanned.sign;
+    $("admit-title").textContent = agent ? "Let this agent in?" : "Add this screen?";
+    $("name-label").textContent = agent ? "Name for the agent" : "Name for the screen";
+    $("admit-words").textContent = agent ? AGENT_WORDS : SCREEN_WORDS;
+    $("admit-yes").textContent = agent ? "Let it in" : "Add screen";
+    $("name").value = scanned.name || "Screen " + (record ? displays(record).length + 1 : 1);
     $("admit").hidden = false;
     draw();
   }
   $("admit").onsubmit = function (event) {
     event.preventDefault();
-    var screen = scanned, name = $("name").value.trim() || "Screen";
+    var screen = scanned, name = $("name").value.trim() || (screen.sign ? "Agent" : "Screen");
     if (!mesh) create($("owner").value.trim() || "Phone");
     scanned = null;
     $("admit").hidden = true;
     mesh.publish(function (r) {
-      var member = { key: screen.key, name: name, role: "display", part: null };
-      r.members.push(member);
-      givePart(r, member);
+      if (screen.sign) r.members.push({ key: screen.key, name: name, role: "agent", part: null, sign: screen.sign });
+      else r.members.push({ key: screen.key, name: name, role: "display", part: null });
     });
     say("Linking to " + name + "…");
     var tries = 0;
@@ -187,7 +184,7 @@
       if (++tries > 20) {
         clearInterval(waiting.timer);
         waiting = null;
-        return say(name + " didn't answer. If it still shows a code, remove it here and scan it again.");
+        return say(name + " didn't answer. If it is still waiting, remove it here and scan a new code.");
       }
       mesh.tell(screen.key, { k: "welcome", secret: screen.secret });
     }
@@ -207,19 +204,8 @@
 
   function run(html, fallback) {
     if (html.length > MAX_APP) return say("That file is too big. An app can be up to 1 MB.");
-    var page = new DOMParser().parseFromString(html, "text/html");
-    var meta = page.querySelector('meta[name="wallport-parts"]');
-    var parts = (meta ? meta.getAttribute("content") : "").split(",").map(function (p) { return p.trim().slice(0, 40); }).filter(Boolean).slice(0, 8);
-    var hash = mesh.addApp(html);
-    mesh.publish(function (r) {
-      var old = r.members.map(function (m) { return m.part; });
-      r.app = { hash: hash, name: (page.title || fallback).slice(0, 60), run: K.random(8), parts: parts };
-      r.members.forEach(function (m) { m.part = null; });
-      r.members.forEach(function (m, i) {
-        if (m.role === "display" && parts.indexOf(old[i]) >= 0) m.part = old[i];
-        else givePart(r, m);
-      });
-    });
+    mesh.addApp(html);
+    mesh.publish(function (r) { r.app = WP.describeApp(html, fallback); });
     say("");
   }
   $("quiz").onclick = function () {
@@ -293,11 +279,15 @@
   $("here").onclick = start;
   addEventListener("pagehide", save);
 
+  function agentName(text) {
+    try { return decodeURIComponent(text).slice(0, 24); } catch (e) { return "Agent"; }
+  }
   function readScan() {
-    var found = /^#s=([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{22})$/.exec(location.hash);
+    // A screen's code starts with s. An agent's starts with a, and adds its signing key and a name to suggest.
+    var found = /^#(?:s=([\w-]{43})\.([\w-]{22})|a=([\w-]{43})\.([\w-]{22})\.([\w-]{43})\.([\w%.~-]{1,80}))$/.exec(location.hash);
     // Take the one-time secret out of the address bar and the history.
     if (location.hash) history.replaceState(null, "", location.pathname);
-    if (found) scanned = { key: found[1], secret: found[2] };
+    if (found) scanned = found[1] ? { key: found[1], secret: found[2] } : { key: found[3], secret: found[4], sign: found[5], name: agentName(found[6]) };
     return !!found;
   }
   addEventListener("hashchange", function () {

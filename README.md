@@ -38,7 +38,9 @@ npm start
 ```
 
 Open the address it prints on two or three screens, scan each code with your
-phone, and start the buzzer quiz. The [rooms guide](rooms/README.md) has the
+phone, and start the buzzer quiz. You can also
+[let a coding agent in](rooms/docs/agents.md), such as Claude Code, Copilot or
+Codex, to put apps on the screens. The [rooms guide](rooms/README.md) has the
 rest, including what doesn't work yet.
 
 ## Try the home server

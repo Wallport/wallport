@@ -58,6 +58,12 @@
     return { room: encode(pair.publicKey), secret: encode(pair.secretKey) };
   }
 
+  /** A signing pair for a member that the owner lets choose apps. */
+  function newSigner() {
+    var pair = newOwner();
+    return { key: pair.room, secret: pair.secret };
+  }
+
   /** Only `to` can open it, and it proves which device sealed it. */
   function seal(device, to, body) {
     var nonce = nacl.randomBytes(24);
@@ -100,7 +106,7 @@
   }
 
   WP.keys = {
-    encode: encode, decode: decode, hash: hash, random: random, newDevice: newDevice, newOwner: newOwner,
+    encode: encode, decode: decode, hash: hash, random: random, newDevice: newDevice, newOwner: newOwner, newSigner: newSigner,
     seal: seal, unseal: unseal, sign: sign, verify: verify, makePass: makePass, checkPass: checkPass
   };
 })(typeof window === "undefined" ? (globalThis.WP = globalThis.WP || {}) : (window.WP = window.WP || {}));
