@@ -150,6 +150,11 @@ try {
   await tv.locator("#side svg").waitFor();
   const join1 = await scan(tv);
   const player = await device(PHONE);
+  // Settings that are slow to load must not lose an early press of Join.
+  await player.route("**/config.json", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
   await player.goto(join1);
   await player.locator("#name").fill("Ana");
   await player.screenshot({ path: join(shots, "4-join.png") });

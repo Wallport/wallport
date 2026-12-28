@@ -11,23 +11,25 @@
   }
   if (!window.RTCPeerConnection) return fail("This browser is too old to link to other devices.");
 
-  WP.loadConfig().then(function (config) {
-    function enter(member) {
-      intro.hidden = true;
-      WP.enterRoom(config, member, false, function (why) {
+  var config = WP.loadConfig();
+  function enter(member) {
+    intro.hidden = true;
+    config.then(function (c) {
+      WP.enterRoom(c, member, false, function (why) {
         intro.hidden = false;
         trouble.textContent = WHY[why] || "";
       });
-    }
-    var saved = WP.savedMember.read();
-    if (saved && saved.role === "player" && (!found || saved.room === found[1])) return enter(saved);
-    if (!found) return fail("Scan the join code on a screen to come in.");
-    form.onsubmit = function (event) {
-      event.preventDefault();
-      var name = document.getElementById("name").value.trim();
-      if (!name) return;
-      var device = WP.keys.newDevice();
-      enter({ room: found[1], device: device, pass: WP.keys.makePass(found[2], device.key, name), contact: found[3], role: "player" });
-    };
-  });
+    });
+  }
+  // Set at once, not after the settings load, or an early press would submit the form for real.
+  form.onsubmit = function (event) {
+    event.preventDefault();
+    var name = document.getElementById("name").value.trim();
+    if (!name || intro.hidden) return;
+    var device = WP.keys.newDevice();
+    enter({ room: found[1], device: device, pass: WP.keys.makePass(found[2], device.key, name), contact: found[3], role: "player" });
+  };
+  var saved = WP.savedMember.read();
+  if (saved && saved.role === "player" && (!found || saved.room === found[1])) return enter(saved);
+  if (!found) fail("Scan the join code on a screen to come in.");
 })();
